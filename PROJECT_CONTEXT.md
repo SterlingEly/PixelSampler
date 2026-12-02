@@ -31,7 +31,7 @@ favour information density and navigational speed over visual polish.
 ## Current Status *(Live)*
 
 - **Version:** 1.0.0 — shipped April 2026
-- **Store:** Live on Rebble / Repebble store — Tools & Utilities
+- **Store:** [Verified Pebble Appstore listing](https://apps.repebble.com/pixel-sampler_62bf6209f6d2473b895d2f03) — Tools & Utilities; v1.0, updated April 13, 2026. The standalone historical Rebble listing was not independently verified.
 - **Contest:** Entered in Spring 2026 Pebble App Contest
 - **Branch:** `main` — stable, no open PRs
 - **Next milestone:** v1.1 — scope not yet defined (see [Current TODO](#current-todo))
@@ -62,7 +62,7 @@ PixelSampler/
     banner.png            — store banner (470×320)
     icon_25x25.png        — CloudPebble menu icon (25×25 B&W PNG)
   package.json            — app manifest: UUID, version, platform targets
-  wscript                 — Pebble SDK build script (do not edit)
+  wscript                 — Pebble SDK build entry point (native C; no worker or JS)
   README.md               — project overview, features, design philosophy
   PROJECT_CONTEXT.md      — this file: implementation reference
   CHANGELOG.md            — version history (technical)
@@ -73,6 +73,14 @@ PixelSampler/
 
 ## Build & Deployment Rules *(Stable)*
 
+### Local SDK build and package checks
+
+Use the [Pebble SDK](https://developer.repebble.com/sdk/) and record the installed
+SDK version with `pebble sdk list`. Run `pebble build` at a clean checkout, then
+inspect the PBW for all seven `package.json` targets before treating the source as
+build-reproducible. This repository has no app worker or phone JS bundle. A PBW build,
+store publication, emulator check and physical watch check are distinct evidence.
+
 ### Importing into CloudPebble
 - Import from GitHub: `SterlingEly/PixelSampler`, branch `main`
 - **Menu icon must be added manually** after import:
@@ -80,7 +88,7 @@ PixelSampler/
   GitHub import does not carry the icon.
 - No custom font resources — all fonts are system fonts.
 - No JS, no config page, no Clay.
-- **Do not add a `resources.media` array to `package.json`.**
+- **Keep the existing `resources.media` array empty. Do not add icon/image entries to it for the existing CloudPebble workflow.**
   CloudPebble throws "unsupported published resource type" and the build fails.
 
 ### SDK constraints
@@ -206,11 +214,9 @@ Verified against Rebble developer docs and multiple CES 2026 reviews.
 Basalt / chalk / Time Steel: HR was smartstrap-only, never built-in.  
 ‡ Gabbro touch: confirmed present but secondary. PebbleOS is buttons-first on all
 platforms; the touchscreen is a supplementary input layer available to developers
-and can be disabled in settings. Same model as emery. Not a replacement for
-button-based navigation.  
+and can be disabled in settings. Pixel Sampler retains button navigation; this is physical platform information, not a claim that the app supports touch.  
 • Gabbro calories: not listed in official Core Devices specs or press materials.
-Whether the SDK exposes calories for gabbro is unconfirmed pending device availability
-(shipping July 2026). Steps and sleep are confirmed.
+Whether the SDK exposes calories for gabbro is not established by this project record. Steps and sleep are confirmed.
 
 ---
 
@@ -224,7 +230,7 @@ Whether the SDK exposes calories for gabbro is unconfirmed pending device availa
   Both must add `FONT_LINE_EXTRA` to each line height.
   A mismatch causes the last specimen row to clip silently.
 
-- Do not add `resources.media` to `package.json`.
+- Do not add entries to `resources.media` for the existing CloudPebble workflow.
   CloudPebble will fail the build with "unsupported published resource type".
 
 - `LECO_60_*` font keys do not exist in older SDK headers.
@@ -245,7 +251,7 @@ Whether the SDK exposes calories for gabbro is unconfirmed pending device availa
 - Show raw `0b11rrggbb` ARGB byte on color detail screen
 - Color name search / filter
 - Hex code lookup — enter a hex value, find the closest GColor
-- Revisit gabbro health display once device ships (July 2026) — confirm calories
+- Revisit gabbro health display only after confirming calorie API availability on physical hardware
 
 ---
 
@@ -297,9 +303,17 @@ Artistic digit watchface concept for gabbro (Round 2). **Deferred 2026-10-24** �
 
 ---
 
+## Design chronology and evidence
+
+- The April 2026 v1.0 release combined three established developer needs: actual system font specimens, palette values rendered on-device, and a platform reference. Preserve the shipped UX details in [CHANGELOG.md](CHANGELOG.md) and the released store rendering rather than inferring extra milestones.
+- See repo history for the April 13 context file and July 1 standardized handoff. Exact conception, original sketches, contest result, and broader release feedback remain research gaps; entry is not proof of placement.
+- [Published store screenshots](https://apps.repebble.com/pixel-sampler_62bf6209f6d2473b895d2f03) and `assets/banner.png` show released product presentation; the root `README.md` serves users, this document serves implementation and reconstruction, and `STORE_LISTING.md` preserves published copy without implying newer releases.
+
 ## Last Updated
+
+December 2026 review branch — replaced a broken/obsolete local build entry with the native SDK 4.44 template style and refreshed provenance/navigation. A fresh SDK 4.44 build of the reviewed source produced a PBW with all seven manifest targets; the palette's 64 names, channel values and RGB hex values matched the SDK definitions. No application release or live store copy changed, and compile verification is not physical-device coverage.
 
 October 2026 — Monogram status term standardized to "deferred" (2026-10-24; was "shelved"); store-listing convention noted in Current Status. No code change.
 April 2026 — v1.0 ship + documentation standardization pass.
-Gabbro hardware facts refined: touch confirmed secondary, calories unconfirmed pending device.
+Gabbro hardware facts refined: touchscreen documented, and SDK calorie availability remains an open verification seam.
 Updated by AI collaborator (Claude, Anthropic) with direction from Sterling Ely.

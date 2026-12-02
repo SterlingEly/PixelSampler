@@ -1,5 +1,7 @@
 # Pixel Sampler — Store Listing
 
+This file preserves the released v1.0 copy. The [public Appstore listing](https://apps.repebble.com/pixel-sampler_62bf6209f6d2473b895d2f03) is authoritative for the current release; no v1.1 copy has been approved.
+
 ## Title
 Pixel Sampler
 

@@ -3,6 +3,14 @@
 A developer reference app for Pebble. Browse all system fonts, the full
 64-color palette, and hardware platform details — all on your wrist.
 
+**Released:** [Pixel Sampler on the Pebble Appstore](https://apps.repebble.com/pixel-sampler_62bf6209f6d2473b895d2f03) · v1.0 · Tools & Utilities  
+**Original portfolio assets:** [Store screenshots](https://apps.repebble.com/pixel-sampler_62bf6209f6d2473b895d2f03) and the [release banner](assets/banner.png).
+
+Use SELECT to open Fonts, Colors, or Platform. UP/DOWN browse entries
+or scroll the selected specimen; BACK returns to the preceding menu.
+Pixel Sampler is a watchapp, not a face, and does not need phone settings,
+external data, or a web connection to show its reference data.
+
 > **Contributors and AI collaborators:**
 > Read [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) before making any code changes.
 > It contains the full implementation reference, architecture, build rules, and known traps.
@@ -33,7 +41,9 @@ sensor capabilities.
 Pixel Sampler is a utility, not a showcase. Every screen answers a developer
 question: *what does this font look like? what is this color called? what can
 this platform do?* Decisions favour information density and navigational speed.
-The watch is the reference; the phone stays in your pocket.
+The watch is the reference; the phone stays in your pocket. The same screen can
+help compare candidates while choosing colors for Radium 2 or typography for
+TallBoy, rather than relying on a desktop color or font preview.
 
 ---
 
@@ -63,6 +73,14 @@ LECO 60 fonts are only available on emery and gabbro.
 - B&W platforms (aplite, diorite, flint) show 4 gray levels in the Colors section.
 
 ---
+
+## Build from source
+
+Install the [Pebble SDK](https://developer.repebble.com/sdk/) with support for the
+seven targets in `package.json`, then run `pebble build` from a clean checkout.
+See the [project context](PROJECT_CONTEXT.md#build--deployment-rules-stable) for
+CloudPebble's separate import and icon workflow. A successful local build does
+not verify on-watch visual behavior.
 
 ## Attribution
 

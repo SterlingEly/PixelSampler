@@ -305,13 +305,14 @@ Artistic digit watchface concept for gabbro (Round 2). **Deferred 2026-10-24** �
 
 ## Design chronology and evidence
 
+- [April 7 scaffold](https://github.com/SterlingEly/PixelSampler/commit/086bff56dfcb) established the fonts/colors/platform navigation. Apr 7 fixes separated B&W rows and guarded LECO 60. [April 13 hardening](https://github.com/SterlingEly/PixelSampler/commit/e69eda3359ae84f53c821c9557a3f9b580119b63) brought canvas sizing, row heights, README and context together after the round header and double-creation fixes. Earlier commit descriptions used iteration labels; the Appstore released v1.0.
 - The April 2026 v1.0 release combined three established developer needs: actual system font specimens, palette values rendered on-device, and a platform reference. Preserve the shipped UX details in [CHANGELOG.md](CHANGELOG.md) and the released store rendering rather than inferring extra milestones.
-- See repo history for the April 13 context file and July 1 standardized handoff. Exact conception, original sketches, contest result, and broader release feedback remain research gaps; entry is not proof of placement.
+- The [July 1 handoff standardization](https://github.com/SterlingEly/PixelSampler/commit/bddfac503e3e2656da03e64552a3e9decf70fc44) established `PROJECT_CONTEXT.md`. Exact conception, original sketches, contest result, and broader release feedback remain research gaps; entry is not proof of placement.
 - [Published store screenshots](https://apps.repebble.com/pixel-sampler_62bf6209f6d2473b895d2f03) and `assets/banner.png` show released product presentation; the root `README.md` serves users, this document serves implementation and reconstruction, and `STORE_LISTING.md` preserves published copy without implying newer releases.
 
 ## Last Updated
 
-December 2026 review branch — replaced a broken/obsolete local build entry with the native SDK 4.44 template style and refreshed provenance/navigation. A fresh SDK 4.44 build of the reviewed source produced a PBW with all seven manifest targets; the palette's 64 names, channel values and RGB hex values matched the SDK definitions. No application release or live store copy changed, and compile verification is not physical-device coverage.
+December 2026 review branch — replaced a broken/obsolete local build entry with the native SDK 4.44 template style and refreshed provenance/navigation. A fresh SDK 4.44 build of the reviewed source produced a PBW with all seven manifest targets; the palette's 64 names, channel values and RGB hex values matched the SDK definitions. The Aplite emulator opened the root menu, font list and Bitham 30 Black specimen. No application release or live store copy changed, and compile verification is not physical-device coverage.
 
 October 2026 — Monogram status term standardized to "deferred" (2026-10-24; was "shelved"); store-listing convention noted in Current Status. No code change.
 April 2026 — v1.0 ship + documentation standardization pass.

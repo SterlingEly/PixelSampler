@@ -129,6 +129,9 @@ static const char *s_samples[] = {
 // diorite, flint) list only the four gray levels those screens
 // can show.
 //
+// Length of the "GColor" prefix that the color list leaves off.
+#define GCOLOR_PREFIX_LEN 6
+
 // PC() builds an entry and packs the GColor byte as 0b11rrggbb:
 // the top two bits are alpha, always fully opaque.
 // ============================================================
@@ -335,6 +338,9 @@ static bool color_is_light(const SamplerColor *c) {
 // Row height shared by both font list and color list.
 #define LIST_ROW_H 34
 
+// Held-button repeat interval for UP/DOWN in both detail windows (ms).
+#define CLICK_REPEAT_MS 150
+
 // Fills the header strip black, edge to edge.
 static void font_header_bg_draw(Layer *layer, GContext *ctx) {
   graphics_context_set_fill_color(ctx, GColorBlack);
@@ -418,7 +424,7 @@ static void font_detail_reload(void) {
 // at its top (UP) or bottom (DOWN) do they move to the previous or
 // next font, so a long specimen is never skipped. The ScrollLayer's
 // own scroll handlers do the normal scrolling. The repeat interval
-// (150 ms) lets a held button run through the list quickly.
+// (CLICK_REPEAT_MS) lets a held button run through the list quickly.
 static void font_detail_up(ClickRecognizerRef r, void *ctx) {
   GPoint off = scroll_layer_get_content_offset(s_font_scroll_layer);
   if (off.y >= 0) {
@@ -442,8 +448,8 @@ static void font_detail_down(ClickRecognizerRef r, void *ctx) {
 }
 
 static void font_detail_click_config(void *ctx) {
-  window_single_repeating_click_subscribe(BUTTON_ID_UP,   150, font_detail_up);
-  window_single_repeating_click_subscribe(BUTTON_ID_DOWN, 150, font_detail_down);
+  window_single_repeating_click_subscribe(BUTTON_ID_UP,   CLICK_REPEAT_MS, font_detail_up);
+  window_single_repeating_click_subscribe(BUTTON_ID_DOWN, CLICK_REPEAT_MS, font_detail_down);
 }
 
 static void font_detail_load(Window *window) {
@@ -589,7 +595,7 @@ static void color_detail_refresh(void) {
 }
 
 // UP/DOWN move to the previous or next color and stop at the ends
-// (no wrap-around). Held buttons repeat every 150 ms.
+// (no wrap-around). Held buttons repeat every CLICK_REPEAT_MS.
 static void color_detail_up(ClickRecognizerRef r, void *c) {
   if (s_current_color > 0) { s_current_color--; color_detail_refresh(); }
 }
@@ -597,8 +603,8 @@ static void color_detail_down(ClickRecognizerRef r, void *c) {
   if (s_current_color < NUM_COLORS - 1) { s_current_color++; color_detail_refresh(); }
 }
 static void color_detail_click_config(void *c) {
-  window_single_repeating_click_subscribe(BUTTON_ID_UP,   150, color_detail_up);
-  window_single_repeating_click_subscribe(BUTTON_ID_DOWN, 150, color_detail_down);
+  window_single_repeating_click_subscribe(BUTTON_ID_UP,   CLICK_REPEAT_MS, color_detail_up);
+  window_single_repeating_click_subscribe(BUTTON_ID_DOWN, CLICK_REPEAT_MS, color_detail_down);
 }
 
 static void color_detail_load(Window *window) {
@@ -681,9 +687,9 @@ static void color_menu_draw_row(GContext *ctx, const Layer *cell,
   int tx = sx + sw + 5;
   int tw = bounds.size.w - tx - inset - 2;
   graphics_context_set_text_color(ctx, hi ? GColorWhite : GColorBlack);
-  // Skip the "GColor" prefix (6 characters): every name has it, and
-  // the detail screen still shows the full constant name.
-  graphics_draw_text(ctx, sc->name + 6,
+  // Skip the "GColor" prefix: every name has it, and the detail
+  // screen still shows the full constant name.
+  graphics_draw_text(ctx, sc->name + GCOLOR_PREFIX_LEN,
     fonts_get_system_font(FONT_KEY_GOTHIC_14),
     GRect(tx, sy - 1, tw, bounds.size.h),
     GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);

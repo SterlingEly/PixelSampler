@@ -58,9 +58,7 @@ favour information density and navigational speed over visual polish.
 PixelSampler/
   src/
     main.c                — full app source (single C file)
-  assets/
-    banner.png            — store banner (470×320)
-    icon_25x25.png        — CloudPebble menu icon (25×25 B&W PNG)
+  docs/images/            — store banner, store icons, menu icon; index in its README
   package.json            — app manifest: UUID, version, platform targets
   wscript                 — Pebble SDK build script (do not edit)
   README.md               — project overview, features, design philosophy
@@ -77,6 +75,7 @@ PixelSampler/
 - Import from GitHub: `SterlingEly/PixelSampler`, branch `main`
 - **Menu icon must be added manually** after import:
   CloudPebble UI → Resources → + → Image → mark as menu icon.
+  The file is `docs/images/menu-icon-25x25.png`.
   GitHub import does not carry the icon.
 - No custom font resources — all fonts are system fonts.
 - No JS, no config page, no Clay.
@@ -208,9 +207,11 @@ Basalt / chalk / Time Steel: HR was smartstrap-only, never built-in.
 platforms; the touchscreen is a supplementary input layer available to developers
 and can be disabled in settings. Same model as emery. Not a replacement for
 button-based navigation.  
-• Gabbro calories: not listed in official Core Devices specs or press materials.
-Whether the SDK exposes calories for gabbro is unconfirmed pending device availability
-(shipping July 2026). Steps and sleep are confirmed.
+• Gabbro calories: not listed in Core Devices specs or press materials, which name
+steps and sleep only. The SDK compiles gabbro with `PBL_HEALTH` defined (seen in an
+April 2026 CloudPebble build log), so the health API, calorie metrics included, is
+available to apps. Whether a real Round 2 reports calorie values has not been checked
+on a device. Open item; the app's gabbro screen says "Steps, Sleep" until then.
 
 ---
 
@@ -245,7 +246,8 @@ Whether the SDK exposes calories for gabbro is unconfirmed pending device availa
 - Show raw `0b11rrggbb` ARGB byte on color detail screen
 - Color name search / filter
 - Hex code lookup — enter a hex value, find the closest GColor
-- Revisit gabbro health display once device ships (July 2026) — confirm calories
+- On a real Round 2, check whether calorie metrics return values; if they do, add
+  "Calories" to the gabbro platform screen and the table above
 
 ---
 
@@ -299,6 +301,9 @@ Artistic digit watchface concept for gabbro (Round 2). **Deferred 2026-10-24** �
 
 ## Last Updated
 
+December 2026 — images moved from `assets/` to `docs/images/` with an index (the old banner was
+base64 text and could not be recovered); gabbro calorie note updated with the SDK `PBL_HEALTH`
+evidence. No code change. (Claude, at Sterling's request, 2026-12-03.)
 October 2026 — Monogram status term standardized to "deferred" (2026-10-24; was "shelved"); store-listing convention noted in Current Status. No code change.
 April 2026 — v1.0 ship + documentation standardization pass.
 Gabbro hardware facts refined: touch confirmed secondary, calories unconfirmed pending device.

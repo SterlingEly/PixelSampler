@@ -1,27 +1,27 @@
+# Based on the Pebble SDK 4.44 native app template.
 top = '.'
 out = 'build'
+
 
 def options(ctx):
     ctx.load('pebble_sdk')
 
+
 def configure(ctx):
     ctx.load('pebble_sdk')
 
+
 def build(ctx):
     ctx.load('pebble_sdk')
-
-    build_worker = os.path.exists('worker_src')
+    cached_env = ctx.env
     binaries = []
-
-    for p in ctx.env.TARGET_PLATFORMS:
-        ctx.set_env(ctx.all_envs[p])
+    for platform in cached_env.TARGET_PLATFORMS:
+        ctx.env = ctx.all_envs[platform]
         ctx.set_group(ctx.env.PLATFORM_NAME)
-        app_elf = '{}/pebble-app.elf'.format(ctx.env.PLATFORM_NAME)
-        ctx.pebble_app(
-            source=ctx.path.ant_glob('src/**/*.c'),
-            target=app_elf,
-        )
-        binaries.append({'platform': p, 'app_elf': app_elf})
-
+        app_elf = '{}/pebble-app.elf'.format(ctx.env.BUILD_DIR)
+        ctx.pbl_build(source=ctx.path.ant_glob('src/**/*.c'),
+                      target=app_elf, bin_type='app')
+        binaries.append({'platform': platform, 'app_elf': app_elf})
+    ctx.env = cached_env
     ctx.set_group('bundle')
-    ctx.pebble_bundle(binaries=binaries)
+    ctx.pbl_bundle(binaries=binaries)

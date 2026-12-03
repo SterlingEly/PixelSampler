@@ -77,6 +77,14 @@ on a device yet. The touch screens are secondary input; Pixel Sampler uses butto
 
 ---
 
+## Building
+
+Install the current Pebble SDK and run `pebble build` from a clean checkout; the
+app builds for all seven platforms. Build rules and known traps (including the
+CloudPebble menu-icon step) are in `PROJECT_CONTEXT.md`.
+
+---
+
 ## Status
 
 v1.0 is the released version. No v1.1 is in progress; candidate ideas and open

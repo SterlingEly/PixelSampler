@@ -68,7 +68,7 @@ pixel-art watch, cleaned up by hand, preferred over generated icons.
 - **Store:** [Pebble Appstore listing](https://apps.repebble.com/pixel-sampler_62bf6209f6d2473b895d2f03) — Tools & Utilities; v1.0, updated April 13, 2026; five screenshots. Checked 2026-12-03. A separate historical Rebble listing URL has not been verified.
 - **Contest:** Entered in the Spring 2026 Pebble App Contest. Result not recorded.
 - **Branch:** `main`. A review branch `lumen/pebble-audit-2026-12-02` exists; its build fix and its accurate doc changes are now on `main` (see version history), so it carries nothing that `main` lacks except its test notes.
-- **Next milestone:** v1.1 — scope not yet defined (see [Current TODO](#current-todo))
+- **Next milestone:** v1.1 — scope not yet defined (see [Current TODO](#current-todo-live))
 - **Store listing file:** `STORE_LISTING.md` holds the live v1.0 copy (older format). Any update goes in a "NEXT RELEASE (DRAFT)" block, structured on the live Radium 2 listing (https://apps.repebble.com/radium-2_69a6531826cc4f0009c65926).
 
 ---
@@ -309,11 +309,10 @@ Start here when continuing the app.
 the build entry point was modernized (`c311db7`), images moved to `docs/images/`
 (`150a78b`; the old `assets/` files had been committed as base64 text and the old
 470×320 banner could not be recovered), a comments-only pass (`8f968c9`) and a
-named-constant cleanup (`ea986cd`) on `main.c`, and this documentation pass. The
-two code commits were not built with the SDK in this pass (no SDK in that
-workspace); they were syntax-checked for all seven platforms against a stub
-header, and the preprocessed code was shown identical to the previous commit, so
-the compiled app cannot differ from `c311db7`, which built for all seven.
+named-constant cleanup (`ea986cd`) on `main.c`, and this documentation pass. On
+2026-12-03 the menu icon file in `docs/images/` turned out to be damaged and was
+redrawn to its documented design. The current `main` builds for all seven
+platforms with SDK 4.47.3 (2026-12-03).
 
 **Open questions**
 1. Gabbro calories: does a real Round 2 return calorie values? If yes, add

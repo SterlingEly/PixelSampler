@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### License (2026-12-03)
+- Added `LICENSE`: the code is GPL-3.0-or-later. Images and written material are CC BY-SA 4.0. Details in the README's "License" section.
+
 No change to what the app does or shows.
 
 - Build: `wscript` replaced with the current SDK native-app template so local

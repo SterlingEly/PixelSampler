@@ -1,20 +1,56 @@
 #include <pebble.h>
 
 // ============================================================
-// Pixel Sampler — main.c  v1.0
-// A developer reference app: browse all system fonts, the full
-// 64-color palette, and hardware platform info on your wrist.
-// Supports all 7 Pebble platforms (aplite/basalt/chalk/diorite/
-// emery/flint/gabbro).
+// Pixel Sampler — main.c  (app version 1.0, see package.json)
+//
+// What this is: a Pebble watchapp (not a watchface) that works as
+// an on-wrist reference for developers. It shows every system
+// font, the 64-color palette and the hardware facts of the watch
+// it runs on, so you can check them without leaving the watch.
+//
+// How it fits together: this one file is the whole app. There is
+// no phone-side JavaScript, no settings page, no persisted storage
+// and no message keys. Six windows are created once at startup:
+//
+//   main menu ──┬── font list ──── font detail (specimen page)
+//               ├── color list ─── color detail (full-screen swatch)
+//               └── platform info
+//
+// Key ideas a reader needs:
+//   * Everything that differs per watch is decided at compile time
+//     with PBL_* macros. The SDK builds one binary per platform, so
+//     each binary carries only its own font list, palette size,
+//     round-screen insets and platform text.
+//   * Round screens (chalk, gabbro) clip the corners. Custom layers
+//     here do not follow the curve; they use a fixed horizontal
+//     inset and top padding chosen to clear the circle near the
+//     top of the screen (see ROUND_INSET). MenuLayer rows handle
+//     the circle themselves.
+//   * Detail windows remember which item is open
+//     (s_current_font / s_current_color). UP/DOWN steps through
+//     items without going back, and on BACK the list is moved to
+//     the item you were viewing.
+//
+// Platforms: aplite, basalt, chalk, diorite, emery, flint, gabbro.
 // ============================================================
 
 // ------------------------------------------------------------
-// Round-screen geometry
-// ROUND_INSET  : horizontal safe zone, equal to the narrowest
-//               chord width near the top/bottom of the circle.
-//               chalk (180px dia) -> 30px, gabbro (260px) -> 40px.
-// ROUND_TOP_PAD: vertical offset so the first text row clears
-//               the circular boundary at the top of the screen.
+// Round-screen geometry (pixels)
+//
+// ROUND_TOP_PAD: how far below the top edge the first line of
+//   text starts, so it is not cut off by the circle.
+// ROUND_INSET: left and right margin for custom-drawn text. It is
+//   how far the circle's edge sits in from the screen edge at the
+//   ROUND_TOP_PAD row: inset = r - sqrt(r^2 - (r - pad)^2).
+//     chalk  (Time Round, 180x180, r=90):  pad 26 -> ~27, used 30
+//     gabbro (Round 2,    260x260, r=130): pad 36 -> ~40, used 40
+//   A fixed margin was chosen over text that follows the curve,
+//   which Pebble's TextLayer cannot do. Text that scrolls above
+//   the top row or near the bottom edge can still clip; that is
+//   accepted.
+// Rectangular platforms use 0 for both.
+// The values were set by eye on emulator screenshots (April 2026);
+// the formula above explains them, it did not produce them.
 // ------------------------------------------------------------
 #if defined(PBL_PLATFORM_GABBRO)
 #  define ROUND_INSET    40
@@ -29,8 +65,13 @@
 
 // ============================================================
 // FONT TABLE
-// Alphabetical by family then size.
-// LECO 60 variants only exist in emery/gabbro SDK headers.
+// One row per system font: the display name shown in the list and
+// header, and the SDK font key used to load it.
+// Order: alphabetical by family, then by size.
+// The two LECO 60 fonts exist only in the emery and gabbro SDK
+// headers; on other platforms the keys are undefined and the
+// build fails, so they sit behind a platform guard. That is why
+// those two watches list 25 fonts and the rest list 23.
 // ============================================================
 typedef struct { const char *name; const char *key; } SamplerFont;
 
@@ -65,9 +106,11 @@ static const SamplerFont s_fonts[] = {
 };
 #define NUM_FONTS ((int)(sizeof(s_fonts) / sizeof(s_fonts[0])))
 
-// Five sample strings that together exercise time/digits/alpha/prose/symbols.
-// Note: "Bitham *Med Numbers" and "LECO *" fonts only render digits and
-// punctuation — alphabetic chars render as placeholder glyphs (by design).
+// Five sample strings shown on each specimen page: a time, all
+// digits, mixed-case letters, a short phrase and symbols.
+// "Bitham ... Med Numbers", "LECO ..." and "Roboto Bold 49" are
+// digit subsets: letters they lack draw as placeholder boxes.
+// That is intended, because it shows which glyphs a font has.
 static const char *s_samples[] = {
   "09:42", "0123456789", "AaBbCcDd", "The quick fox", "!@#$%&*()",
 };
@@ -75,11 +118,19 @@ static const char *s_samples[] = {
 
 // ============================================================
 // COLOR TABLE
-// 64 colors in spectrum order (grays, blue→violet→red→
-// yellow→green→cyan).  B&W builds use 4 gray levels only.
+// Each entry holds the SDK constant name (shown on screen), its
+// hex value, the three 2-bit channel values (0-3 each, mapping to
+// 0/85/170/255) and the packed GColor used for drawing.
 //
-// PC macro packs a GColor from 2-bit r/g/b channels:
-//   argb byte = 0b11rrggbb  (alpha always fully opaque)
+// Color builds list all 64 colors in a hand-ordered spectrum
+// (grays, blues, violets, reds, oranges and yellows, greens,
+// teals, cyans, blue-purples) rather than SDK or numeric order,
+// so neighbors in the list look related. B&W builds (aplite,
+// diorite, flint) list only the four gray levels those screens
+// can show.
+//
+// PC() builds an entry and packs the GColor byte as 0b11rrggbb:
+// the top two bits are alpha, always fully opaque.
 // ============================================================
 typedef struct {
   const char *name;
@@ -181,9 +232,17 @@ static const SamplerColor s_colors[] = {
 };
 #define NUM_COLORS 4
 #endif  // PBL_COLOR
+// The palette is split by PBL_COLOR, rather than one table with an
+// unused 64-color half, because the SDK builds with -Werror and an
+// unused static const array is a build error on B&W platforms.
 
 // ============================================================
-// STATE — all persistent layer/window pointers
+// STATE
+// Windows live for the whole app run. Layers inside a window are
+// created in its load handler and destroyed in its unload handler.
+// s_current_font / s_current_color are the item open in the detail
+// window; the lists set them on SELECT, the detail windows change
+// them on UP/DOWN.
 // ============================================================
 static Window    *s_main_window;
 static MenuLayer *s_main_menu;
@@ -196,7 +255,7 @@ static TextLayer   *s_font_header_layer; // inset font name label
 static ScrollLayer *s_font_scroll_layer;
 static Layer       *s_font_canvas_layer;
 static int          s_current_font = 0;
-static int16_t      s_font_canvas_h = 0;
+static int16_t      s_font_canvas_h = 0;   // int16_t because GSize uses it
 
 static Window    *s_color_window;
 static MenuLayer *s_color_menu;
@@ -213,8 +272,12 @@ static TextLayer   *s_platform_text_layer;
 // HELPERS
 // ============================================================
 
-// Luminance heuristic for choosing black or white overlay text.
-// Weights: G channel counts most, B least (matches human perception).
+// Decides whether the overlay text on a full-screen color should be
+// black (light background) or white (dark background).
+// It is a rough brightness estimate on the 2-bit channels with green
+// weighted most and blue least, as the eye perceives them. The sum
+// runs 0-24; 9 and above counts as light. The threshold was picked
+// during development and checked by eye, not measured.
 static bool color_is_light(const SamplerColor *c) {
   return (c->r * 2 + c->g * 5 + c->b) >= 9;
 }
@@ -229,10 +292,19 @@ static bool color_is_light(const SamplerColor *c) {
 // UP/DOWN: scroll within specimen page; at boundaries, advance
 //          to the prev/next font and reset scroll to top.
 //
-// Round screens:
-//   FONT_HDR_H     = ROUND_TOP_PAD + 12  (text sits in safe zone)
-//   FONT_HDR_TXT_Y = ROUND_TOP_PAD - 4   (-4 accounts for ~2px
-//                    Gothic 14 internal leading -> visible 2px shift up)
+// Header sizes (pixels):
+//   Rect:  20 px tall, label at y=3.
+//   Round: ROUND_TOP_PAD + 12 tall, so the label sits below the
+//          circle's top edge. The label's box starts at
+//          ROUND_TOP_PAD - 4: Gothic 14 Bold draws its letters a
+//          few pixels below the top of its box, so moving the box
+//          up 4 moved the visible text up about 2, which centered
+//          it in the strip the way the rect header looks.
+//
+// On round screens the header is two layers: a full-width black
+// Layer, then a narrower, inset TextLayer on top. One black
+// TextLayer at the inset width left white corners showing on
+// chalk; a full-width one ran the text into the curve.
 // ============================================================
 #if defined(PBL_ROUND)
 #  define FONT_HDR_H     (ROUND_TOP_PAD + 12)
@@ -242,25 +314,41 @@ static bool color_is_light(const SamplerColor *c) {
 #  define FONT_HDR_TXT_Y 3
 #endif
 
-// Padding inside the specimen canvas and between sample lines.
+// Specimen page spacing (pixels):
+//   FONT_PAD        margin at the top and bottom of the page and
+//                   (plus ROUND_INSET) at the sides.
+//   FONT_LINE_GAP   added twice per sample: once to the measured
+//                   text height and once after it.
+//   FONT_LINE_EXTRA added to each sample's draw box so descenders
+//                   are not clipped.
+//
+// Known mismatch: compute_font_canvas_h() also adds FONT_LINE_EXTRA
+// to each line's advance, which font_canvas_draw() does not. The
+// page is therefore 20 px (5 x 4) taller than its content: blank
+// space at the bottom, and one more DOWN press before the next
+// font loads. Nothing is clipped. Left as it is for now; see
+// PROJECT_CONTEXT.md, current state and next steps.
 #define FONT_PAD      6
 #define FONT_LINE_GAP 4
-// Extra height added to each draw rect to accommodate descenders.
-// Must match between font_canvas_draw and compute_font_canvas_h.
 #define FONT_LINE_EXTRA 4
 
 // Row height shared by both font list and color list.
 #define LIST_ROW_H 34
 
+// Fills the header strip black, edge to edge.
 static void font_header_bg_draw(Layer *layer, GContext *ctx) {
   graphics_context_set_fill_color(ctx, GColorBlack);
   graphics_fill_rect(ctx, layer_get_bounds(layer), 0, GCornerNone);
 }
 
-// Forward declaration needed because font_detail_up/down call it.
+// Declared here because the click handlers below call it before
+// its definition.
 static void font_detail_reload(void);
 
-// Draw all five sample strings into the scrollable canvas.
+// Draws the five sample strings for s_current_font into the
+// scrolling canvas, with a light gray rule between them. Each
+// sample is measured first so long strings wrap and the next one
+// starts below the actual text height.
 static void font_canvas_draw(Layer *layer, GContext *ctx) {
   const SamplerFont *f       = &s_fonts[s_current_font];
   GFont              specimen = fonts_get_system_font(f->key);
@@ -275,7 +363,7 @@ static void font_canvas_draw(Layer *layer, GContext *ctx) {
       s_samples[i], specimen, GRect(0, 0, w - 2*pad, 1000),
       GTextOverflowModeWordWrap, GTextAlignmentLeft);
     int lh = sz.h + FONT_LINE_GAP;
-    if (lh < 14) lh = 14;  // minimum height for very small fonts
+    if (lh < 14) lh = 14;  // floor so a tiny or empty measure still gets a row
     graphics_draw_text(ctx, s_samples[i], specimen,
       GRect(pad, y, w - 2*pad, lh + FONT_LINE_EXTRA),
       GTextOverflowModeWordWrap, GTextAlignmentLeft, NULL);
@@ -283,13 +371,15 @@ static void font_canvas_draw(Layer *layer, GContext *ctx) {
     if (i < NUM_SAMPLES - 1) {
       graphics_context_set_stroke_color(ctx, GColorLightGray);
       graphics_draw_line(ctx, GPoint(pad, y), GPoint(w - pad, y));
-      y += 3;
+      y += 3;  // space below the rule
     }
   }
 }
 
-// Calculate total canvas height needed for the current font.
-// Must mirror font_canvas_draw's layout arithmetic exactly.
+// Returns the canvas height for s_current_font, so the ScrollLayer
+// knows how far it can scroll. It repeats font_canvas_draw()'s
+// measurements, except that it also adds FONT_LINE_EXTRA to each
+// advance (see the note at FONT_LINE_EXTRA).
 static int16_t compute_font_canvas_h(int w) {
   const SamplerFont *f       = &s_fonts[s_current_font];
   GFont              specimen = fonts_get_system_font(f->key);
@@ -301,13 +391,15 @@ static int16_t compute_font_canvas_h(int w) {
       GTextOverflowModeWordWrap, GTextAlignmentLeft);
     int lh = sz.h + FONT_LINE_GAP;
     if (lh < 14) lh = 14;
-    y += lh + FONT_LINE_GAP + FONT_LINE_EXTRA;  // match draw call
+    y += lh + FONT_LINE_GAP + FONT_LINE_EXTRA;  // see FONT_LINE_EXTRA note
     if (i < NUM_SAMPLES - 1) y += 3;
   }
   return (int16_t)(y + FONT_PAD);
 }
 
-// Reload the header label and reset canvas/scroll for s_current_font.
+// Shows s_current_font after UP/DOWN changed it: new header text,
+// new canvas height, scrolled back to the top. The canvas is at
+// least as tall as the visible area so short pages still fill it.
 static void font_detail_reload(void) {
   text_layer_set_text(s_font_header_layer, s_fonts[s_current_font].name);
   Layer *root  = window_get_root_layer(s_font_detail_window);
@@ -322,6 +414,11 @@ static void font_detail_reload(void) {
   layer_mark_dirty(s_font_canvas_layer);
 }
 
+// UP and DOWN first scroll the page. Only when the page is already
+// at its top (UP) or bottom (DOWN) do they move to the previous or
+// next font, so a long specimen is never skipped. The ScrollLayer's
+// own scroll handlers do the normal scrolling. The repeat interval
+// (150 ms) lets a held button run through the list quickly.
 static void font_detail_up(ClickRecognizerRef r, void *ctx) {
   GPoint off = scroll_layer_get_content_offset(s_font_scroll_layer);
   if (off.y >= 0) {
@@ -355,13 +452,14 @@ static void font_detail_load(Window *window) {
   int    w    = b.size.w;
   int    h    = b.size.h;
 
-  // Full-width black bg covers the entire header strip including corners
-  // on round screens (where the text TextLayer is narrower than the screen).
+  // Full-width black strip; on round screens it fills the corners
+  // either side of the narrower label.
   s_font_header_bg = layer_create(GRect(0, 0, w, FONT_HDR_H));
   layer_set_update_proc(s_font_header_bg, font_header_bg_draw);
   layer_add_child(root, s_font_header_bg);
 
-  // Single-line name label, horizontally inset on round screens.
+  // One-line font name, centered, with "..." if it does not fit.
+  // Inset 2 px more than ROUND_INSET so it clears the curve.
   int txt_x = ROUND_INSET + 2;
   int txt_w = w - 2 * (ROUND_INSET + 2);
   s_font_header_layer = text_layer_create(
@@ -376,7 +474,7 @@ static void font_detail_load(Window *window) {
   text_layer_set_text(s_font_header_layer, s_fonts[s_current_font].name);
   layer_add_child(root, text_layer_get_layer(s_font_header_layer));
 
-  // ScrollLayer below the header.
+  // ScrollLayer below the header, holding the specimen canvas.
   int vis_h = h - FONT_HDR_H;
   s_font_canvas_h = compute_font_canvas_h(w);
   if (s_font_canvas_h < vis_h) s_font_canvas_h = (int16_t)vis_h;
@@ -397,14 +495,20 @@ static void font_detail_unload(Window *window) {
   text_layer_destroy(s_font_header_layer);
   layer_destroy(s_font_canvas_layer);
   scroll_layer_destroy(s_font_scroll_layer);
-  // Sync font list selection back to where we are.
+  // Move the font list to the font that was open, so BACK lands
+  // where you were rather than where you started.
   MenuIndex idx = { 0, (uint16_t)s_current_font };
   menu_layer_set_selected_index(s_font_menu, idx, MenuRowAlignCenter, false);
 }
 
 // ============================================================
 // FONT LIST WINDOW
-// Gothic 14, LIST_ROW_H rows, names truncated with ellipsis.
+// Every font name in Gothic 14, one per LIST_ROW_H row, cut with
+// "..." if too long. The names are drawn in one small font rather
+// than in their own fonts or with menu_cell_basic_draw's large
+// title, which were both tried (April 2026): own-font rows were
+// uneven and many did not fit; the large title truncated most
+// names on round screens. Gothic 14 matches the color list.
 // ============================================================
 static uint16_t font_menu_num_rows(MenuLayer *ml, uint16_t s, void *c) {
   return (uint16_t)NUM_FONTS;
@@ -418,7 +522,8 @@ static void font_menu_draw_row(GContext *ctx, const Layer *cell,
   bool  hi    = menu_cell_layer_is_highlighted(cell);
   int   inset = ROUND_INSET + 4;
   graphics_context_set_text_color(ctx, hi ? GColorWhite : GColorBlack);
-  // Text rect: vertically centred, 18px tall (Gothic 14 + leading).
+  // 18 px box, vertically centered: Gothic 14's glyphs plus its
+  // line spacing. Inset 4 px more than ROUND_INSET from each side.
   graphics_draw_text(ctx, s_fonts[idx->row].name,
     fonts_get_system_font(FONT_KEY_GOTHIC_14),
     GRect(inset, (b.size.h - 18) / 2, b.size.w - 2 * inset, 18),
@@ -444,19 +549,22 @@ static void font_window_unload(Window *w) { menu_layer_destroy(s_font_menu); }
 
 // ============================================================
 // COLOR DETAIL WINDOW
-// Full-screen fill in the selected color.
-// Overlay text (name / hex / RGB) uses black or white depending
-// on luminance of the background color.
-// UP/DOWN navigates colors directly; back returns list to same row.
+// The whole screen filled with the selected color, with its SDK
+// name, hex value and 2-bit channels centered on top in black or
+// white (whichever reads better, see color_is_light()).
+// UP/DOWN steps through colors without going back to the list;
+// BACK returns to the list at the color you were viewing.
 // ============================================================
 static void color_detail_refresh(void);
 
+// Fills the window with the current color.
 static void color_fill_draw(Layer *layer, GContext *ctx) {
   const SamplerColor *c = &s_colors[s_current_color];
 #if defined(PBL_COLOR)
   graphics_context_set_fill_color(ctx, c->color);
 #else
-  // Map 2-bit gray level to the appropriate B&W GColor.
+  // B&W builds: the table holds only grays, so the red channel
+  // alone gives the gray level.
   GColor f = (c->r == 0) ? GColorBlack :
              (c->r == 1) ? GColorDarkGray :
              (c->r == 2) ? GColorLightGray : GColorWhite;
@@ -467,8 +575,9 @@ static void color_fill_draw(Layer *layer, GContext *ctx) {
 
 static void color_detail_refresh(void) {
   const SamplerColor *c = &s_colors[s_current_color];
-  // buf needs to hold e.g. "GColorRichBrilliantLavender\n#ffaaff\nR:3  G:2  B:3"
-  // max ~51 chars; 80 is comfortably safe.
+  // The longest text is "GColorRichBrilliantLavender\n#ffaaff\nR:3  G:2  B:3",
+  // about 51 characters, so 80 bytes cannot overflow. static so the
+  // TextLayer can keep pointing at it after this function returns.
   static char buf[80];
   snprintf(buf, sizeof(buf), "%s\n%s\nR:%d  G:%d  B:%d",
            c->name, c->hex, (int)c->r, (int)c->g, (int)c->b);
@@ -479,6 +588,8 @@ static void color_detail_refresh(void) {
   layer_mark_dirty(s_color_fill_layer);
 }
 
+// UP/DOWN move to the previous or next color and stop at the ends
+// (no wrap-around). Held buttons repeat every 150 ms.
 static void color_detail_up(ClickRecognizerRef r, void *c) {
   if (s_current_color > 0) { s_current_color--; color_detail_refresh(); }
 }
@@ -498,7 +609,9 @@ static void color_detail_load(Window *window) {
   layer_set_update_proc(s_color_fill_layer, color_fill_draw);
   layer_add_child(root, s_color_fill_layer);
 
-  // Info overlay: horizontally inset (extra on round), vertically centred.
+  // Info text box: 72 px tall (three lines of Gothic 14 Bold, with
+  // room for the long names to wrap), vertically centered, with an
+  // 8 px margin plus ROUND_INSET on each side.
   int   inset   = ROUND_INSET + 8;
   int   info_h  = 72;
   GRect info_rect = GRect(inset, (bounds.size.h - info_h) / 2,
@@ -517,15 +630,20 @@ static void color_detail_load(Window *window) {
 static void color_detail_unload(Window *window) {
   layer_destroy(s_color_fill_layer);
   text_layer_destroy(s_color_info_layer);
-  // Sync color list selection back to where we are.
+  // Move the color list to the color that was open.
   MenuIndex idx = { 0, (uint16_t)s_current_color };
   menu_layer_set_selected_index(s_color_menu, idx, MenuRowAlignCenter, false);
 }
 
 // ============================================================
 // COLOR LIST WINDOW
-// LIST_ROW_H rows; color swatch left, name right (truncated).
-// Swatch is 16px on round (saves space), 20px on rect.
+// One color per LIST_ROW_H row: a swatch on the left, the name on
+// the right in Gothic 14, cut with "..." if too long (for example
+// "ElectricUltramarine" on round screens, which wrapped onto a
+// second line before ellipsis was used).
+// The swatch is 16 px on round screens to leave the name more
+// room, 20 px on rect. The outline turns white on the highlighted
+// row so a black swatch stays visible.
 // ============================================================
 static uint16_t color_menu_num_rows(MenuLayer *ml, uint16_t s, void *c) {
   return (uint16_t)NUM_COLORS;
@@ -563,7 +681,8 @@ static void color_menu_draw_row(GContext *ctx, const Layer *cell,
   int tx = sx + sw + 5;
   int tw = bounds.size.w - tx - inset - 2;
   graphics_context_set_text_color(ctx, hi ? GColorWhite : GColorBlack);
-  // Skip the "GColor" prefix (6 chars) — saves space and reduces redundancy.
+  // Skip the "GColor" prefix (6 characters): every name has it, and
+  // the detail screen still shows the full constant name.
   graphics_draw_text(ctx, sc->name + 6,
     fonts_get_system_font(FONT_KEY_GOTHIC_14),
     GRect(tx, sy - 1, tw, bounds.size.h),
@@ -589,21 +708,33 @@ static void color_window_unload(Window *w) { menu_layer_destroy(s_color_menu); }
 
 // ============================================================
 // PLATFORM WINDOW
-// Scrollable info screen for the current hardware platform.
+// A scrolling page of facts about the watch the app is running on.
+// The text is fixed per platform at compile time; nothing is read
+// from the watch at run time.
 //
-// Health capabilities (sourced from Rebble developer docs +
-// Pebble legacy support articles):
+// Health and heart-rate facts, checked April 2026 against the
+// Rebble hardware table, old Pebble support articles and the Core
+// Devices announcements for the 2026 watches:
 //   Aplite  (Classic / Steel)  — no health API
-//   Basalt  (Time / Steel)     — steps, sleep, calories; NO HR
-//   Chalk   (Time Round)       — steps, sleep, calories; NO HR
-//   Diorite (Pebble 2)         — steps, sleep, calories, HR (not SE)
-//   Flint   (Pebble 2 Duo)     — steps, sleep, calories; NO HR
+//   Basalt  (Time / Steel)     — steps, sleep, calories; no HR
+//                                (HR only ever via a smartstrap)
+//   Chalk   (Time Round)       — steps, sleep, calories; no HR
+//   Diorite (Pebble 2)         — steps, sleep, calories; HR on the
+//                                Pebble 2 HR, not the SE
+//   Flint   (Pebble 2 Duo)     — steps, sleep, calories; no HR
 //   Emery   (Time 2)           — steps, sleep, calories, HR
-//   Gabbro  (Round 2)          — steps, sleep only; NO HR
+//   Gabbro  (Round 2)          — steps and sleep; no HR. Calories
+//                                are not in Core Devices' specs.
+//                                The SDK does build gabbro with
+//                                PBL_HEALTH, so whether a real
+//                                Round 2 reports calories is still
+//                                to be checked on a device.
 // ============================================================
 static void platform_window_load(Window *window) {
   Layer *root   = window_get_root_layer(window);
   GRect  bounds = layer_get_bounds(root);
+  // Longest platform text is about 180 characters; 512 is ample.
+  // static so the TextLayer can keep pointing at it.
   static char info[512];
 
 #if defined(PBL_PLATFORM_APLITE)
@@ -661,6 +792,10 @@ static void platform_window_load(Window *window) {
   snprintf(info, sizeof(info), "Unknown platform");
 #endif
 
+  // Size the text box to the measured text so the ScrollLayer scrolls
+  // exactly as far as needed: 6 px side margin (plus ROUND_INSET),
+  // 4 px below ROUND_TOP_PAD at the top, 24 px spare at the bottom.
+  // The page is never shorter than the screen.
   int   hpad      = ROUND_INSET + 6;
   int   top_pad   = ROUND_TOP_PAD + 4;
   int   text_w    = bounds.size.w - 2 * hpad;
@@ -692,7 +827,9 @@ static void platform_window_unload(Window *w) {
 
 // ============================================================
 // MAIN MENU WINDOW
-// Three entries: Fonts / Colors / Platform.
+// Three entries: Fonts, Colors, Platform. MenuLayer's built-in row
+// drawing is used here because it already handles round screens.
+// The Colors subtitle says "4 B&W levels" on B&W watches.
 // ============================================================
 static uint16_t main_menu_num_rows(MenuLayer *ml, uint16_t s, void *c) {
   return 3;
@@ -733,10 +870,15 @@ static void main_window_unload(Window *w) { menu_layer_destroy(s_main_menu); }
 
 // ============================================================
 // APP LIFECYCLE
-// All windows are pre-created at init and destroyed at deinit.
-// Windows are never created/destroyed mid-session, so layer
-// state (s_current_font, s_current_color) persists correctly.
+// All six windows are created once in init() and destroyed in
+// deinit(). Pushing and popping them only runs their load and
+// unload handlers, which build and free the layers. Keeping the
+// windows (rather than creating one per push) is what lets the
+// lists and detail windows share s_current_font / s_current_color.
+// There are no timers, tick or service subscriptions to cancel.
 // ============================================================
+
+// Creates a window with its load/unload handlers.
 static Window *make_window(WindowHandler load, WindowHandler unload) {
   Window *w = window_create();
   window_set_window_handlers(w, (WindowHandlers){ .load = load, .unload = unload });

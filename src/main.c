@@ -1,5 +1,3 @@
-#include <pebble.h>
-
 // ============================================================
 // Pixel Sampler — main.c  (app version 1.0, see package.json)
 //
@@ -33,6 +31,8 @@
 //
 // Platforms: aplite, basalt, chalk, diorite, emery, flint, gabbro.
 // ============================================================
+
+#include <pebble.h>
 
 // ------------------------------------------------------------
 // Round-screen geometry (pixels)

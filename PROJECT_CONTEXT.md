@@ -3,6 +3,10 @@
 > **For AI collaborators and future contributors:**
 > Read this file before making any code changes.
 > It is the authoritative implementation reference for this project.
+> The code explains itself too: `src/main.c` has a header comment and a
+> reason for every block and number.
+
+Live store listing: https://apps.repebble.com/pixel-sampler_62bf6209f6d2473b895d2f03
 
 ---
 
@@ -28,14 +32,44 @@ favour information density and navigational speed over visual polish.
 
 ---
 
+## Design intent *(Stable)*
+
+**Where it sits on the pretty/functional balance.** Fully at the functional end.
+There is no time to read and nothing ambient; the whole app is the "precision
+path": every screen gives an exact answer (a font as it really renders, a
+color's SDK name, hex and channels, a platform's facts). Visual effort went into
+making the screens *look right* on every watch, not into decoration.
+
+**What "right" meant in practice** (design notes, April 2026):
+- Round screens should look as finished as rectangular ones. The header label on
+  round screens was tuned until it sat in the same place it does on rect; text
+  sitting on the bottom edge of the black strip was noted as looking "kinda cool"
+  but not right, and was moved up (2026-04-12).
+- Lists should be dense and even: both lists use small Gothic 14 rows of the same
+  height. The font list was made to match the color list (2026-04-12).
+- Long names cut with "..." on one line rather than wrapping onto a second line
+  (color names, font headers).
+- Hardware facts must be correct. Several heart-rate claims were caught and fixed
+  in review (chalk, basalt, gabbro have no heart-rate sensor; 2026-04-12).
+- The specimen screens are white with black text, like a printed type specimen,
+  with a black header strip as the only accent.
+
+**Store art taste** (design notes, April 2026): dark backgrounds; a "sampling" idea
+for the name (several colors or type styles) was welcome as long as it did not get
+messy; the chosen banner sets "Pixel" in a plain sans and "Sampler" in a serif with
+a cyan-to-violet gradient, with legible gray subtext. The store icon is a
+pixel-art watch, cleaned up by hand, preferred over generated icons.
+
+---
+
 ## Current Status *(Live)*
 
-- **Version:** 1.0.0 — shipped April 2026
-- **Store:** Live on Rebble / Repebble store — Tools & Utilities
-- **Contest:** Entered in Spring 2026 Pebble App Contest
-- **Branch:** `main` — stable, no open PRs
+- **Version:** 1.0.0 — released April 13, 2026 (git tag `v1.0`)
+- **Store:** [Pebble Appstore listing](https://apps.repebble.com/pixel-sampler_62bf6209f6d2473b895d2f03) — Tools & Utilities; v1.0, updated April 13, 2026; five screenshots. Checked 2026-12-03. A separate historical Rebble listing URL has not been verified.
+- **Contest:** Entered in the Spring 2026 Pebble App Contest. Result not recorded.
+- **Branch:** `main`. A review branch `lumen/pebble-audit-2026-12-02` exists; its build fix and its accurate doc changes are now on `main` (see version history), so it carries nothing that `main` lacks except its test notes.
 - **Next milestone:** v1.1 — scope not yet defined (see [Current TODO](#current-todo))
-- **Store listing file:** `STORE_LISTING.md` is the v1.0 listing as published (older format: Title / Tagline / Description / Category / Keywords / Changelog). It is now an update-draft file by convention; when v1.1 is drafted, restructure it on the live Radium 2 repebble listing (https://apps.repebble.com/radium-2_69a6531826cc4f0009c65926).
+- **Store listing file:** `STORE_LISTING.md` holds the live v1.0 copy (older format). Any update goes in a "NEXT RELEASE (DRAFT)" block, structured on the live Radium 2 listing (https://apps.repebble.com/radium-2_69a6531826cc4f0009c65926).
 
 ---
 
@@ -59,17 +93,38 @@ PixelSampler/
   src/
     main.c                — full app source (single C file)
   docs/images/            — store banner, store icons, menu icon; index in its README
+  docs/store-art/         — script that draws the 720×320 store banner
   package.json            — app manifest: UUID, version, platform targets
-  wscript                 — Pebble SDK build script (do not edit)
+  wscript                 — Pebble SDK build entry point (native C; no worker or JS)
   README.md               — project overview, features, design philosophy
   PROJECT_CONTEXT.md      — this file: implementation reference
   CHANGELOG.md            — version history (technical)
   STORE_LISTING.md        — store description copy
 ```
 
+### Code map
+
+| File | What it does |
+|---|---|
+| `src/main.c` | The whole app: font table, color table, six windows (main menu, font list, font detail, color list, color detail, platform), their load/unload handlers and click handlers. Sections are marked with banner comments in that order. |
+| `package.json` | Name, UUID, version 1.0.0, `watchface: false`, all seven target platforms, empty `resources.media`, no capabilities. |
+| `wscript` | Standard SDK native-app build (one ELF per platform, then the PBW bundle). CloudPebble ignores it and writes its own. |
+| `docs/store-art/make_banner_720x320.py` | Regenerates the store banner with Pillow. |
+
+There is no phone-side JavaScript, settings page, persisted storage or message key.
+
 ---
 
 ## Build & Deployment Rules *(Stable)*
+
+### Local SDK build
+
+Use the current Pebble SDK (https://developer.repebble.com/sdk/) and record the
+installed SDK version with every result. From a clean checkout run `pebble build`,
+then check the PBW contains all seven `package.json` targets. A PBW build, an
+emulator check, a physical-watch check and store publication are separate
+evidence; one does not imply another. Old SDK 4.3 builds fail on emery because it
+lacks `FONT_KEY_LECO_60_NUMBERS_AM_PM`; that is an old-SDK gap, not a code bug.
 
 ### Importing into CloudPebble
 - Import from GitHub: `SterlingEly/PixelSampler`, branch `main`
@@ -79,10 +134,12 @@ PixelSampler/
   GitHub import does not carry the icon.
 - No custom font resources — all fonts are system fonts.
 - No JS, no config page, no Clay.
-- **Do not add a `resources.media` array to `package.json`.**
-  CloudPebble throws "unsupported published resource type" and the build fails.
+- **Keep `resources.media` in `package.json` empty.** Adding icon or image entries
+  makes CloudPebble fail with "unsupported published resource type".
 
 ### SDK constraints
+- Builds use `-Wall -Wextra -Werror`, so an unused static array or variable is a
+  build error. That is why the palette is split by `PBL_COLOR`.
 - `LECO_60_*` font keys only exist in emery/gabbro SDK headers.
   Always guard with:
   ```c
@@ -99,8 +156,10 @@ PixelSampler/
 ### Window lifecycle
 
 All 6 windows are **pre-created in `init()` and never destroyed mid-session.**
-This keeps navigation instant and preserves `s_current_font` / `s_current_color`
-across window pushes and pops without re-reading state.
+Pushing and popping only runs their load/unload handlers, which create and free
+the layers. This keeps navigation instant and lets the lists and detail windows
+share `s_current_font` / `s_current_color`. No timers, tick handlers or services
+are used.
 
 ```
 main menu window
@@ -110,6 +169,30 @@ main menu window
   │     └── color detail window (fill Layer + info TextLayer)
   └── platform window         (ScrollLayer + TextLayer)
 ```
+
+Everything that differs per watch is decided at compile time with `PBL_*` macros:
+the font list (LECO 60 on emery/gabbro), the palette (64 colors or 4 grays), the
+round-screen insets, and the platform text.
+
+### Controls
+
+- Main menu, font list, color list: UP/DOWN move, SELECT opens, BACK returns.
+- Font detail: UP/DOWN scroll the specimen; at the top (UP) or bottom (DOWN) of
+  the page they move to the previous or next font and reset to the top. Held
+  buttons repeat every 150 ms (`CLICK_REPEAT_MS`).
+- Color detail: UP/DOWN step through colors (no wrap-around), same repeat.
+- BACK from either detail window moves its list to the item you were viewing.
+- Platform: UP/DOWN scroll (ScrollLayer's own click handling).
+
+### Round-screen geometry
+
+Custom-drawn text cannot follow the circle, so it uses a fixed side margin
+(`ROUND_INSET`) and a top offset (`ROUND_TOP_PAD`). `ROUND_INSET` is about how far
+the circle sits in from the screen edge at the `ROUND_TOP_PAD` row:
+`r - sqrt(r² - (r - pad)²)` gives ~27 px on chalk (r=90, pad 26; 30 is used) and
+~40 px on gabbro (r=130, pad 36). The values were tuned on emulator screenshots;
+the formula explains them. Text scrolled above that row or near the bottom can
+still clip, which is accepted. MenuLayer rows handle the circle themselves.
 
 ### Font detail window
 
@@ -122,68 +205,71 @@ main menu window
   s_font_canvas_layer     custom Layer, height = compute_font_canvas_h()
 ```
 
-**Header height:**
-- Round: `ROUND_TOP_PAD + 12`
-- Rect: `20`
+**Header height:** round `ROUND_TOP_PAD + 12`; rect `20`.
 
-**`FONT_HDR_TXT_Y`:** `ROUND_TOP_PAD - 4` on round.
-The `-4` compensates for ~2px Gothic 14 Bold internal leading,
-producing a visually centred result in the header strip.
+**`FONT_HDR_TXT_Y`:** round `ROUND_TOP_PAD - 4`; rect `3`. Gothic 14 Bold draws its
+letters a few pixels below the top of its box, so moving the box up 4 moved the
+visible text up about 2 (the 2 px step on its own made no visible change).
 
-**Canvas height contract:**
-`compute_font_canvas_h()` must mirror `font_canvas_draw()` arithmetic exactly.
-Both use `FONT_LINE_EXTRA = 4` added to each line's draw rect for descender clearance.
-**If you change one, change the other.**
+**Specimen layout:** each of the five samples is measured with
+`graphics_text_layout_get_content_size` at the canvas width, then drawn in a box
+`FONT_LINE_EXTRA` (4 px) taller than its measured height so descenders are not
+clipped, followed by a light gray rule. Row height is at least 14 px.
 
-**UP/DOWN boundary logic:**
-- `off.y >= 0` → at scroll top → advance to previous font
-- `-off.y + vis_h >= canvas_h` → at scroll bottom → advance to next font
-- Otherwise → delegate to `scroll_layer_scroll_up/down_click_handler`
+**Canvas height:** `compute_font_canvas_h()` repeats the drawing's measurements
+but also adds `FONT_LINE_EXTRA` to each advance, so the page is 20 px taller than
+its content (see Known bugs). The canvas is never shorter than the visible area.
 
 ### Color detail window
 
 - `s_color_fill_layer` — full-screen `Layer`, draw proc fills in the selected color
-- `s_color_info_layer` — centred `TextLayer`, `GColorClear` background
+- `s_color_info_layer` — centred `TextLayer`, `GColorClear` background, 72 px tall,
+  8 px + `ROUND_INSET` side margin
+- Text: full SDK name, hex, and `R:n  G:n  B:n` (2-bit values 0–3)
 - Contrast-adaptive text: `color_is_light()` returns true when `r*2 + g*5 + b >= 9`
-- `color_detail_unload` calls `menu_layer_set_selected_index` to sync list position on back
+  (range 0–24; threshold set by eye)
 
 ### Color list
 
-- 64 colors in spectrum order (4 on B&W platforms)
-- `GColor` prefix stripped from names in list rows (saves ~6px of width)
-- `GTextOverflowModeTrailingEllipsis` on long names (e.g. "RichBrilliantLavender")
+- 64 colors in a hand-ordered spectrum (4 grays on B&W platforms)
+- `GColor` prefix stripped from names in list rows (`GCOLOR_PREFIX_LEN`)
+- `GTextOverflowModeTrailingEllipsis` on long names (e.g. "ElectricUltramarine")
+- Swatch 20 px on rect, 16 px on round; outline turns white on the highlighted row
 - `PC()` macro packs a `GColor` from 2-bit r/g/b channels: `argb = 0b11rrggbb`
+
+### Platform window
+
+Fixed text per platform, measured so the ScrollLayer scrolls exactly as far as
+needed (6 px + `ROUND_INSET` side margin, `ROUND_TOP_PAD + 4` top, 24 px spare at
+the bottom). Emery and gabbro add a note that the LECO 60 fonts exist only there.
 
 ---
 
 ## Critical Constants *(Stable)*
 
 ```c
-// Shared row height — font list and color list must both use this
-#define LIST_ROW_H  34
+#define LIST_ROW_H        34   // row height, font list and color list
+#define CLICK_REPEAT_MS   150  // held UP/DOWN repeat, both detail windows
+#define GCOLOR_PREFIX_LEN 6    // "GColor" left off in the color list
 
-// Font detail header — values differ by platform shape
-//   Round:  FONT_HDR_H = ROUND_TOP_PAD + 12
-//           FONT_HDR_TXT_Y = ROUND_TOP_PAD - 4
-//   Rect:   FONT_HDR_H = 20
-//           FONT_HDR_TXT_Y = 3
-#define FONT_LINE_EXTRA  4   // MUST match between draw and compute functions
+// Font detail header
+//   Round:  FONT_HDR_H = ROUND_TOP_PAD + 12,  FONT_HDR_TXT_Y = ROUND_TOP_PAD - 4
+//   Rect:   FONT_HDR_H = 20,                  FONT_HDR_TXT_Y = 3
+#define FONT_PAD        6   // specimen page margin
+#define FONT_LINE_GAP   4   // added to each sample height and after it
+#define FONT_LINE_EXTRA 4   // extra draw-box height for descenders
 
 // Round-screen geometry
-// chalk  (Pebble Time Round,  180×180px)
-#define ROUND_INSET    30    // safe horizontal zone (narrowest chord near poles)
-#define ROUND_TOP_PAD  26    // vertical offset to clear circle top
-// gabbro (Pebble Round 2,    260×260px)
-#define ROUND_INSET    40
-#define ROUND_TOP_PAD  36
-// rect platforms
-#define ROUND_INSET     0
-#define ROUND_TOP_PAD   0
+// chalk  (Pebble Time Round, 180×180):  ROUND_INSET 30, ROUND_TOP_PAD 26
+// gabbro (Pebble Round 2,    260×260):  ROUND_INSET 40, ROUND_TOP_PAD 36
+// rect platforms:                       0, 0
 
-// Static buffer sizes (verified adequate)
+// Static buffer sizes (checked)
 // info[512] in platform_window_load  — longest string ~180 chars
 // buf[80]   in color_detail_refresh  — longest string ~51 chars
 ```
+
+There are no settings keys, message keys or persisted storage keys.
 
 ---
 
@@ -203,10 +289,10 @@ Verified against Rebble developer docs and multiple CES 2026 reviews.
 
 † Diorite HR: not available on the SE model.  
 Basalt / chalk / Time Steel: HR was smartstrap-only, never built-in.  
-‡ Gabbro touch: confirmed present but secondary. PebbleOS is buttons-first on all
-platforms; the touchscreen is a supplementary input layer available to developers
-and can be disabled in settings. Same model as emery. Not a replacement for
-button-based navigation.  
+‡ Gabbro touch: present but secondary. PebbleOS is buttons-first on all
+platforms; the touchscreen is an extra input developers may use, and it can be
+turned off in settings. Same model as emery. Pixel Sampler uses buttons only;
+the table describes the hardware, not app touch support.  
 • Gabbro calories: not listed in Core Devices specs or press materials, which name
 steps and sleep only. The SDK compiles gabbro with `PBL_HEALTH` defined (seen in an
 April 2026 CloudPebble build log), so the health API, calorie metrics included, is
@@ -215,39 +301,139 @@ on a device. Open item; the app's gabbro screen says "Steps, Sleep" until then.
 
 ---
 
+## Current state and next steps *(Live, 2026-12-03)*
+
+Start here when continuing the app.
+
+**Last work.** Released v1.0 is unchanged. December 2–3, 2026 was maintenance only:
+the build entry point was modernized (`c311db7`), images moved to `docs/images/`
+(`150a78b`; the old `assets/` files had been committed as base64 text and the old
+470×320 banner could not be recovered), a comments-only pass (`8f968c9`) and a
+named-constant cleanup (`ea986cd`) on `main.c`, and this documentation pass. The
+two code commits were not built with the SDK in this pass (no SDK in that
+workspace); they were syntax-checked for all seven platforms against a stub
+header, and the preprocessed code was shown identical to the previous commit, so
+the compiled app cannot differ from `c311db7`, which built for all seven.
+
+**Open questions**
+1. Gabbro calories: does a real Round 2 return calorie values? If yes, add
+   "Calories" to the gabbro platform text and the table above. Needs a device.
+2. v1.1: is there one? The candidate list below is unchanged since April 2026 and
+   none is committed; no v1.1 work has started.
+3. The specimen pages' extra 20 px of blank space (Known bugs): fix it or leave it?
+   A look/feel call; check on emulator screenshots before deciding.
+4. Can the review branch `lumen/pebble-audit-2026-12-02` be deleted? Everything on
+   it is now on `main`.
+
+**Work in progress:** none. No unfinished code exists outside `main`.
+
+**Pending device checks:** gabbro calories (above); the round-screen header,
+platform page and color list have been checked on emulators only (April 2026 on
+CloudPebble; aplite on SDK 4.44 in December 2026), not on a physical Round 2.
+
+**Next step, in order:** (1) the gabbro calorie check when a Round 2 is at hand;
+(2) decide question 3; (3) decide whether v1.1 exists before touching the code.
+
+---
+
 ## Known Bugs / Known Traps *(Live)*
 
-**No known bugs at v1.0.**
+**Known bug (minor, not fixed):** each font specimen page is 20 px taller than its
+content. `compute_font_canvas_h()` adds `FONT_LINE_EXTRA` to every line's advance
+(5 × 4 px), which `font_canvas_draw()` does not. Effect: blank space at the bottom
+of each page, and one extra DOWN press before the next font loads. Nothing clips.
+It came in with the April 13, 2026 "hardening" commit (`e69eda3`), whose reasoning
+(that the last line could clip without it) does not hold: the last draw box ends
+at most at the canvas end minus `FONT_PAD`. Fix: drop `+ FONT_LINE_EXTRA` from the
+advance in `compute_font_canvas_h()`. Left for a decision because it changes how
+the pages scroll.
 
 **Traps:**
 
-- `compute_font_canvas_h()` and `font_canvas_draw()` must stay in sync.
-  Both must add `FONT_LINE_EXTRA` to each line height.
-  A mismatch causes the last specimen row to clip silently.
-
-- Do not add `resources.media` to `package.json`.
+- Do not add entries to `resources.media` for the CloudPebble workflow.
   CloudPebble will fail the build with "unsupported published resource type".
-
 - `LECO_60_*` font keys do not exist in older SDK headers.
   Omitting the `#if PBL_PLATFORM_EMERY || PBL_PLATFORM_GABBRO` guard
   causes compile errors on all other platforms.
-
 - CloudPebble does not import the menu icon from GitHub.
   It must be added manually after every re-import.
+- Setting a window background color on the font detail window turns the specimen
+  page that color too (it happened once with black: black text on black). The
+  header's black comes from its own layer.
+- Commit images with git, and check them with `file`. Images pushed through a
+  GitHub connector in April 2026 were stored as base64 text.
 
 ---
 
 ## Current TODO *(Live)*
 
-*v1.1 scope is undefined. Candidate ideas — none committed:*
+*v1.1 scope is undefined. Candidate ideas from April 2026 — none committed:*
 
 - Render each font name **in its own font** in the font list
-  (currently all rows use Gothic 14 for density)
+  (currently all rows use Gothic 14; note the digit-only fonts cannot draw their
+  own names, which is one reason the scaffold's version was dropped)
 - Show raw `0b11rrggbb` ARGB byte on color detail screen
 - Color name search / filter
 - Hex code lookup — enter a hex value, find the closest GColor
 - On a real Round 2, check whether calorie metrics return values; if they do, add
   "Calories" to the gabbro platform screen and the table above
+- If v1.1 ships: restructure `STORE_LISTING.md` on the Radium 2 template
+
+---
+
+## Rejected approaches *(Stable)*
+
+Each was tried in the April 7–13, 2026 iterations unless noted.
+
+- **Font list rows drawn in their own fonts** (April 7 scaffold): rows of very
+  different heights, large fonts did not fit a row, and the digit-only fonts
+  (Bitham Med Numbers, LECO, Roboto Bold 49) cannot draw their own names.
+- **SDK font key as a subtitle under each name** (April 7–10): crowded, and the
+  long keys ran off round screens. Removed in v1.3 (internal label).
+- **`menu_cell_basic_draw` large titles for the font list** (April 10–12): most
+  names truncated on round screens ("Bitham 30 Bl…"). Replaced by Gothic 14 rows
+  matching the color list.
+- **A single flat 18 px round inset:** clipped text near the top of the circle.
+  Replaced by per-platform `ROUND_INSET` and `ROUND_TOP_PAD`.
+- **Text that follows the curve:** not possible with TextLayer; a fixed inset was
+  accepted, which leaves straight left edges on round screens (noted in review).
+- **Two-line, word-wrapped font header on round** (28 then 32 px tall): looked
+  rough. Replaced by one line with "...".
+- **Header black from the window background:** turned the whole specimen page
+  black. Reverted.
+- **One black TextLayer at the inset width as the header:** white corners showed
+  either side on chalk. Replaced by a full-width black Layer plus an inset label.
+- **Header label at the bottom of the strip (`ROUND_TOP_PAD`):** looked off and did
+  not match rect. Moved up; `-2` made no visible change, `-4` did.
+- **Color names wrapping to a second line** (30 px rows): replaced by ellipsis on
+  34 px rows and a smaller swatch on round.
+- **One palette table for all platforms:** the unused 64-color array failed the
+  B&W builds under `-Werror`.
+- **Store art not used:** a banner with "Sampler" in mint green; per-letter
+  rainbow, warm-gradient, spectrum-underline and monospace variants; generated
+  icons (a checkerboard swatch grid, a color-grid watch, redraws of the pixel-art
+  watch). The shipped icon is the pixel-art watch, cleaned up by hand.
+
+---
+
+## Version history *(Stable)*
+
+Internal labels in commit messages (v1.1–v1.6) were working iterations before
+release; the only public version is 1.0.
+
+| Date | Commit | What |
+|---|---|---|
+| 2026-04-07 | `086bff5` | Scaffold: fonts, colors, platform browser |
+| 2026-04-07 | `ca43a11`, `f6c895c`, `c5ba73a`, `7e23340` | v1.1–v1.2 labels: spectrum color order, B&W palette split (fixes `-Werror` build), LECO 60 guard, pinned font header, first round insets |
+| 2026-04-10 | `a783e54`, `204d8e1`, `f2b0f25`, `78b4e76` | v1.3–v1.4 labels: tag line removed, UP/DOWN through fonts and colors, larger round insets; first banner, menu icon and store copy |
+| 2026-04-12 | `37d0ed9` … `9f205f9` | v1.5–v1.6 labels, then release fixes: top padding, header rework, black-page fix, smaller font list rows, heart-rate corrections, header 2 px higher |
+| 2026-04-13 | `e69eda3`, `2b63e8c`, `ae60de6` | Hardening, README touch column, CHANGELOG; tag `v1.0` on `ae60de6`; published to the store and the Rebble forum showcase the same day |
+| 2026-07-01–03 | `bddfac5`, `c6812a6`, `65e5e8d`, `fa24277` | Documentation standardized; gabbro touch and calorie notes |
+| 2026-09-28 – 10-24 | `6d6ff5e` … `32f9622` | Doc upkeep: old context stub removed, gabbro touch "Yes", sibling status |
+| 2026-12-02 | review branch `cb47f8b` | Build entry point modernized and docs refreshed; SDK 4.44 PBW for all seven; aplite emulator: menu, font list and specimen, palette and black detail, platform screen |
+| 2026-12-03 | `c311db7` | That build fix on `main`; built for all seven platforms with a locally built SDK (from PebbleOS source, labelled 4.47.3) |
+| 2026-12-03 | `150a78b` | Images to `docs/images/` |
+| 2026-12-03 | `8f968c9`, `ea986cd` | Comments-only pass; named constants. Unbuilt; preprocessed output identical |
 
 ---
 
@@ -262,9 +448,11 @@ Before any future release, test on at minimum:
 
 **Round-specific checks:**
 - Platform screen: first text line not clipped at circle top
-- Font detail header: name fits or truncates cleanly, not clipped at sides
+- Font detail header: name fits or truncates cleanly, sits where it does on rect
 - Color list: long names truncate with ellipsis (not wrap)
   — test "ElectricUltramarine" and "RichBrilliantLavender"
+
+Record the SDK and the rung reached (build, emulator, physical watch) with each result.
 
 ---
 
@@ -290,10 +478,10 @@ Artistic digit watchface concept for gabbro (Round 2). **Deferred 2026-10-24** �
 
 ## Source of Truth / External Links *(Stable)*
 
+- **Store listing:** https://apps.repebble.com/pixel-sampler_62bf6209f6d2473b895d2f03
+- **Rebble forum showcase post** (2026-04-13): https://forum.rebble.io/t/watchapp-pixel-sampler-by-sterling-ely/872
 - **Rebble hardware table:** https://developer.rebble.io/guides/tools-and-resources/hardware-information/
-- **Rebble developer docs:** https://developer.rebble.io
-- **Rebble app store:** https://apps.rebble.io
-- **Repebble app store:** https://apps.repebble.com
+- **Pebble SDK:** https://developer.repebble.com/sdk/
 - **Repo:** https://github.com/SterlingEly/PixelSampler
 - **App UUID:** `a7f3c821-4d9e-4b15-8e62-1f0d5a3c7b94`
 
@@ -301,10 +489,12 @@ Artistic digit watchface concept for gabbro (Round 2). **Deferred 2026-10-24** �
 
 ## Last Updated
 
-December 2026 — images moved from `assets/` to `docs/images/` with an index (the old banner was
-base64 text and could not be recovered); gabbro calorie note updated with the SDK `PBL_HEALTH`
-evidence. No code change. (Claude, at Sterling's request, 2026-12-03.)
-October 2026 — Monogram status term standardized to "deferred" (2026-10-24; was "shelved"); store-listing convention noted in Current Status. No code change.
+2026-12-03 — handoff pass: design intent, current state and next steps, rejected
+approaches, version history, code map; canvas-height mismatch recorded as a known
+bug (the old trap text said the two functions matched; they do not); review-branch
+doc improvements merged; comments-only and named-constant commits on `main.c`.
+December 2026 — images moved from `assets/` to `docs/images/` with an index; gabbro
+calorie note updated with the SDK `PBL_HEALTH` evidence.
+October 2026 — Monogram status term standardized to "deferred" (2026-10-24).
 April 2026 — v1.0 ship + documentation standardization pass.
-Gabbro hardware facts refined: touch confirmed secondary, calories unconfirmed pending device.
 Updated by AI collaborator (Claude, Anthropic) with direction from Sterling Ely.

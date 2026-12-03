@@ -1,5 +1,24 @@
 # Changelog — Pixel Sampler
 
+## Unreleased
+
+No change to what the app does or shows.
+
+- Build: `wscript` replaced with the current SDK native-app template so local
+  builds work again (2026-12-03). CloudPebble builds were not affected.
+- Repo: images moved from `assets/` to `docs/images/` with an index. The old
+  files had been committed as base64 text; the menu icon was recovered, the old
+  470×320 banner was not (2026-12-03).
+- Code: comments throughout `main.c` explaining what each part does and why;
+  a stale comment claiming the specimen height calculation matched the drawing
+  was corrected (2026-12-03).
+- Code: named constants `CLICK_REPEAT_MS` and `GCOLOR_PREFIX_LEN` replace repeated
+  numbers (2026-12-03).
+- Docs: design intent, rejected approaches, version history, code map and
+  current state added to `PROJECT_CONTEXT.md`; store link added to README and
+  `STORE_LISTING.md` (2026-12-03).
+
+
 ## v1.0 — April 2026
 
 Initial release. The Pebble developer's on-wrist reference — browse all system

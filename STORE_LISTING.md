@@ -1,5 +1,14 @@
 # Pixel Sampler — Store Listing
 
+**Live listing:** https://apps.repebble.com/pixel-sampler_62bf6209f6d2473b895d2f03
+(v1.0, published April 13, 2026)
+
+The text below is the live v1.0 copy. Keep it as is. Changes for a future release
+go in a "NEXT RELEASE (DRAFT)" block at the end, structured on the live Radium 2
+listing (https://apps.repebble.com/radium-2_69a6531826cc4f0009c65926).
+
+Store art: banner and icons in `docs/images/`.
+
 ## Title
 Pixel Sampler
 

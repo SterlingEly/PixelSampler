@@ -3,9 +3,12 @@
 A developer reference app for Pebble. Browse all system fonts, the full
 64-color palette, and hardware platform details — all on your wrist.
 
+**Released:** [Pixel Sampler on the Pebble Appstore](https://apps.repebble.com/pixel-sampler_62bf6209f6d2473b895d2f03) · v1.0 (April 13, 2026) · Tools & Utilities
+
 > **Contributors and AI collaborators:**
 > Read [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) before making any code changes.
-> It contains the full implementation reference, architecture, build rules, and known traps.
+> It contains the full implementation reference, architecture, build rules,
+> known traps, and where work left off.
 
 ---
 
@@ -26,13 +29,18 @@ UP/DOWN navigates colors without returning to the list.
 codename, watch model, screen dimensions, shape, color depth, and health
 sensor capabilities.
 
+Use SELECT to open a section or item, UP/DOWN to browse or scroll, and BACK to
+return; the list returns to the item you were viewing. Pixel Sampler is a
+watchapp, not a watchface. It needs no phone settings, data or web connection.
+
 ---
 
 ## Design philosophy
 
 Pixel Sampler is a utility, not a showcase. Every screen answers a developer
 question: *what does this font look like? what is this color called? what can
-this platform do?* Decisions favour information density and navigational speed.
+this platform do?* Decisions favour information density and navigational speed,
+and every screen should look as finished on round watches as on rectangular ones.
 The watch is the reference; the phone stays in your pocket.
 
 ---
@@ -49,18 +57,39 @@ All 7 Pebble platforms supported:
 | diorite  | Pebble 2           | 144×168 | Rect  | B&W      | No    | Steps/Sleep/Cal + HR |
 | flint    | Pebble 2 Duo       | 144×168 | Rect  | B&W      | No    | Steps/Sleep/Cal      |
 | emery    | Pebble Time 2      | 200×228 | Rect  | 64-color | Yes   | Steps/Sleep/Cal + HR |
-| gabbro   | Pebble Round 2     | 260×260 | Round | 64-color | Yes   | Steps/Sleep only     |
+| gabbro   | Pebble Round 2     | 260×260 | Round | 64-color | Yes   | Steps/Sleep*         |
 
-LECO 60 fonts are only available on emery and gabbro.
+LECO 60 fonts are only available on emery and gabbro.  
+Diorite heart rate: Pebble 2 HR only, not the SE.  
+\* Gabbro calories are not in the manufacturer's specs and have not been checked
+on a device yet. The touch screens are secondary input; Pixel Sampler uses buttons.
 
 ---
 
 ## Notes
 
-- "Bitham Med Numbers" and "LECO" fonts only render digits and punctuation.
-  Alphabetic sample strings show placeholder glyphs — this is correct behavior
-  and is intentionally informative.
+- "Bitham Med Numbers", "LECO" and "Roboto Bold 49" fonts only contain digits
+  and punctuation. Alphabetic sample strings show placeholder glyphs — this is
+  correct behavior and is intentionally informative.
 - B&W platforms (aplite, diorite, flint) show 4 gray levels in the Colors section.
+- Store screenshots are on the [store listing](https://apps.repebble.com/pixel-sampler_62bf6209f6d2473b895d2f03);
+  the banner and icons are in [`docs/images/`](docs/images/).
+
+---
+
+## Status
+
+v1.0 is the released version. No v1.1 is in progress; candidate ideas and open
+questions are in `PROJECT_CONTEXT.md`.
+
+---
+
+## Related projects
+
+[TallBoy](https://github.com/SterlingEly/TallBoy) ·
+[Radium 2](https://github.com/SterlingEly/Radium2) ·
+[Bar Graph 2](https://github.com/SterlingEly/BarGraph2) ·
+[Monogram](https://github.com/SterlingEly/Monogram) (deferred)
 
 ---
 

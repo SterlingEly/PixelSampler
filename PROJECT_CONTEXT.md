@@ -65,11 +65,11 @@ pixel-art watch, cleaned up by hand, preferred over generated icons.
 ## Current Status *(Live)*
 
 - **Version:** 1.0.0 — released April 13, 2026 (git tag `v1.0`)
-- **Store:** [Pebble Appstore listing](https://apps.repebble.com/pixel-sampler_62bf6209f6d2473b895d2f03) — Tools & Utilities; v1.0, updated April 13, 2026; five screenshots. Checked 2026-12-03. A separate historical Rebble listing URL has not been verified.
+- **Store:** [Pebble Appstore listing](https://apps.repebble.com/pixel-sampler_62bf6209f6d2473b895d2f03) — Tools & Utilities; v1.0, updated April 13, 2026; five screenshots. Checked 2026-12-03 and again 2026-12-05 (the page and Sterling's developer page both list it). Rebble App Store listing: not found. A web search on 2026-12-05 turned up no Rebble App Store page for Pixel Sampler, and none is linked here until one is confirmed.
 - **Contest:** Entered in the Spring 2026 Pebble App Contest. Result not recorded.
 - **Branch:** `main`. A review branch `lumen/pebble-audit-2026-12-02` exists; its build fix and its accurate doc changes are now on `main` (see version history), so it carries nothing that `main` lacks except its test notes.
 - **Next milestone:** v1.1 — scope not yet defined (see [Current TODO](#current-todo-live))
-- **Store listing file:** `STORE_LISTING.md` holds the live v1.0 copy (older format). Any update goes in a "NEXT RELEASE (DRAFT)" block, structured on the live Radium 2 listing (https://apps.repebble.com/radium-2_69a6531826cc4f0009c65926).
+- **Store listing file:** `STORE_LISTING.md` holds the live v1.0 copy (older format). Any update goes in a "NEXT RELEASE (DRAFT)" block, structured on the live Radium 2 listing (https://apps.repebble.com/radium-2-radial-bar-graph_69a6531826cc4f0009c65926).
 
 ---
 

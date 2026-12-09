@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Cleanups (2026-12-09; built 7/7, emulator only)
+- **Overlay text by contrast:** the color detail picks black or white text by WCAG luminance contrast instead of a rough brightness threshold. Seven colors now get the stronger of the two: black on Red, Folly and FashionMagenta; white on Liberty, VeryLightBlue, RoseVale and WindsorTan.
+- **BabyBlueEyes** moved from the olives to the light blues, after PictonBlue.
+- **Exit order:** each detail window is destroyed before the list it opens from, and the main menu last. A detail page no longer reads its list's menu after that menu is gone. Round's "Animation does not exist" log lines are unchanged: they also appear when a list is popped with BACK, so they come from the round menu's scroll animation (checked on chalk; no leak, no crash).
+
 ### No added hyphens, docs pass (2026-12-09; built 7/7, emulator only)
 - **Long samples and color names break cleanly:** Pebble's word wrap added a hyphen when it had to break one long word, so the Bitham 30 Black digits read `012345-` / `6789` and the color detail read `GColorMediumA-` / `quamarine`, which isn't a real identifier. A new `hard_break()` puts a plain line break before the character that would overflow, and the specimen pages measure the same broken text they draw. Checked on the aplite, basalt, chalk, diorite and flint emulators (the digits page, and three long color names on the color watches). The emery and gabbro emulators would not start in this session, so those two are built but not yet looked at; the fix is the same code on every platform.
 - **B&W menu subtitle:** "B&W + 2 dithers" instead of "4 B&W levels"; the two grays are dither patterns on those 1-bit screens.

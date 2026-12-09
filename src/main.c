@@ -189,7 +189,6 @@ static const SamplerColor s_colors[] = {
   PC("GColorArmyGreen",            "#555500", 1,1,0),
   PC("GColorLimerick",             "#aaaa00", 2,2,0),
   PC("GColorBrass",                "#aaaa55", 2,2,1),
-  PC("GColorBabyBlueEyes",         "#aaaaff", 2,2,3),
   // Greens
   PC("GColorSpringBud",            "#aaff00", 2,3,0),
   PC("GColorInchworm",             "#aaff55", 2,3,1),
@@ -215,6 +214,7 @@ static const SamplerColor s_colors[] = {
   PC("GColorCadetBlue",            "#55aaaa", 1,2,2),
   PC("GColorVividCerulean",        "#00aaff", 0,2,3),
   PC("GColorPictonBlue",           "#55aaff", 1,2,3),
+  PC("GColorBabyBlueEyes",         "#aaaaff", 2,2,3),   // with the light blues since 2026-12-09 (was among the olives)
   PC("GColorBlueMoon",             "#0055ff", 0,1,3),
   PC("GColorCobaltBlue",           "#0055aa", 0,1,2),
   // Blue-purples
@@ -276,13 +276,28 @@ static TextLayer   *s_platform_text_layer;
 // ============================================================
 
 // Decides whether the overlay text on a full-screen color should be
-// black (light background) or white (dark background).
-// It is a rough brightness estimate on the 2-bit channels with green
-// weighted most and blue least, as the eye perceives them. The sum
-// runs 0-24; 9 and above counts as light. The threshold was picked
-// during development and checked by eye, not measured.
+// black (light background) or white (dark background), by picking
+// whichever of the two has more contrast with the color, as WCAG
+// measures contrast.
+//
+// Relative luminance L (0 to 1) weights the linear channels
+// 0.2126 R + 0.7152 G + 0.0722 B. A 2-bit channel 0..3 stands for
+// 0, 85, 170 or 255, and LINEAR_10K holds those four values already
+// linearised (the sRGB curve), scaled by 10000. Black text has
+// contrast (L + 0.05) / 0.05 and white text 1.05 / (L + 0.05), so
+// black wins when (L + 0.05)^2 > 0.05 * 1.05, about L > 0.179.
+// Everything is scaled by 10000 and kept in 32-bit integers: L10k is
+// at most 10000, so the largest product here is about 1.1e8.
+//
+// Until 2026-12-09 this was a rough weighted sum of the channels
+// (r*2 + g*5 + b >= 9), which picked the weaker text on seven colors:
+// black on Liberty, VeryLightBlue, RoseVale and WindsorTan, and white
+// on Red, Folly and FashionMagenta.
+static const int32_t LINEAR_10K[4] = { 0, 908, 4020, 10000 };
 static bool color_is_light(const SamplerColor *c) {
-  return (c->r * 2 + c->g * 5 + c->b) >= 9;
+  int32_t l10k = (2126 * LINEAR_10K[c->r] + 7152 * LINEAR_10K[c->g]
+                  + 722 * LINEAR_10K[c->b]) / 10000;
+  return (l10k + 500) * (l10k + 500) > 500 * 10500;
 }
 
 // ============================================================
@@ -960,13 +975,22 @@ static void init(void) {
   window_stack_push(s_main_window, true);
 }
 
+// Windows are destroyed in the reverse of the order they stack in: each
+// detail window before the list it opens from, and the main menu last.
+// Destroying a loaded window runs its unload handler, so a list's menu
+// is never torn down while a window above it may still be on screen.
+// (Before 2026-12-09 the lists went first, so font_detail_unload could
+// read a font menu that was already destroyed. Round's "Animation does
+// not exist" log lines at exit still appear with this order; they also
+// show when a list is popped with BACK, so they come from the round
+// menu's own scroll animation, not from this teardown.)
 static void deinit(void) {
-  window_destroy(s_main_window);
-  window_destroy(s_font_window);
-  window_destroy(s_font_detail_window);
-  window_destroy(s_color_window);
   window_destroy(s_color_detail_window);
+  window_destroy(s_font_detail_window);
   window_destroy(s_platform_window);
+  window_destroy(s_color_window);
+  window_destroy(s_font_window);
+  window_destroy(s_main_window);
 }
 
 int main(void) {

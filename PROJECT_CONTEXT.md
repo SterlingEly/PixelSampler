@@ -226,8 +226,9 @@ its content (see Known bugs). The canvas is never shorter than the visible area.
 - `s_color_info_layer` — centred `TextLayer`, `GColorClear` background, 72 px tall,
   8 px + `ROUND_INSET` side margin
 - Text: full SDK name, hex, and `R:n  G:n  B:n` (2-bit values 0–3)
-- Contrast-adaptive text: `color_is_light()` returns true when `r*2 + g*5 + b >= 9`
-  (range 0–24; threshold set by eye)
+- Contrast-adaptive text: `color_is_light()` picks black or white text by
+  WCAG luminance contrast, in 32-bit integer math (since 2026-12-09; before,
+  a rough `r*2 + g*5 + b >= 9` threshold set by eye)
 
 ### Color list
 
@@ -340,9 +341,9 @@ CloudPebble; aplite on SDK 4.44 in December 2026), not on a physical Round 2.
 **Known issues (brought current 2026-12-09):**
 - **Hyphens in long samples** (LUM-PIX-001, LUM-PIX-005): fixed 2026-12-09, checked on the aplite, basalt, chalk, diorite and flint emulators (emery and gabbro would not start that session). Pebble's word wrap added a hyphen when it had to break a single word (the Bitham digits, `GColorMediumAquamarine`); `hard_break()` now inserts plain line breaks first, so the text shown is exactly the sample or the identifier.
 - **Fonts are a curated set** (LUM-PIX-002, C14): Gothic 09 and the two Bitham Light subset fonts are not in the list, and no sample shows the LECO AM/PM letters (LUM-PIX-003). Docs now say "curated"; adding them is a v1.1 question.
-- **Text color on some swatches** (LUM-PIX-004, A14): Liberty and six more pick the weaker of black and white text. Pick by luminance contrast in v1.1.
-- **BabyBlueEyes** sits outside the light blues in the list order (ARLO-PIX-03, A13).
-- **Exit order** (ARLO-PIX-02, PS-CD-01, A12): detail windows are destroyed after their lists; no crash seen, only round's "Animation does not exist" log lines.
+- **Text color on some swatches** (LUM-PIX-004, A14): fixed 2026-12-09. `color_is_light()` now picks black or white by WCAG luminance contrast; seven colors changed (Red, Folly and FashionMagenta now black; Liberty, VeryLightBlue, RoseVale and WindsorTan now white).
+- **BabyBlueEyes** (ARLO-PIX-03, A13): moved to the light blues, after PictonBlue, on 2026-12-09.
+- **Exit order** (ARLO-PIX-02, PS-CD-01, A12): fixed 2026-12-09; `deinit()` destroys each detail window before its list, and the main menu last. Round's "Animation does not exist" log lines at exit remain; they also appear when a list is popped with BACK, so they come from the round menu's scroll animation, not the teardown (chalk, no leak).
 - **Menu icon:** the 25×25 swatch-grid icon redrawn on 2026-12-03 is kept (Sterling, 2026-12-09). The released v1.0 store build keeps its own icon until the next release.
 - Not on a watch: everything since v1.0 runs in the emulator only.
 

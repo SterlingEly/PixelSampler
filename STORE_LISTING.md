@@ -54,3 +54,14 @@ pebble developer, font reference, color palette, design tool, utility
 - 64-color palette with spectrum ordering, full-screen color detail
 - Platform info screen
 - All 7 Pebble platforms
+
+---
+
+## NEXT RELEASE (DRAFT) — not live
+
+Changes to the live copy for the next release (2026-12-09; not published):
+- **Fonts:** "Browse all 25 Pebble system fonts (23 on older platforms)" becomes "Browse 25 Pebble system fonts (23 on older platforms)", unless the three missing ones (Gothic 09, the two Bitham Light subset fonts) are added first.
+- **Colors:** "B&W platforms show the 4 actual gray levels" becomes "Black & white platforms show the four colors the SDK accepts there; the two grays are dither patterns on those screens."
+- **Credits:** add the line the sibling listings carry: "Implementation: Sterling Ely + Claude (Anthropic), 2026", as in the README.
+- **Release notes:** long samples and color names no longer get an added hyphen when they wrap.
+

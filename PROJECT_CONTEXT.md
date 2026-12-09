@@ -14,12 +14,12 @@ Live store listing: https://apps.repebble.com/pixel-sampler_62bf6209f6d2473b895d
 
 Pixel Sampler is a Pebble **watchapp** (not a watchface) that serves as an
 on-wrist developer reference tool. It lets Pebble app and watchface developers
-browse all system fonts, the full 64-color palette, and hardware platform
+browse the system fonts (a curated set; see Known bugs), the full 64-color palette, and hardware platform
 capabilities without leaving the wrist or switching windows.
 
 Three sections, accessible from a root `MenuLayer`:
 
-1. **Fonts** — browse all system fonts by name → select for a scrollable specimen page
+1. **Fonts** — browse the system fonts by name (curated: 25, or 23 on older platforms) → select for a scrollable specimen page
 2. **Colors** — full 64-color palette list → select for a full-screen color preview
 3. **Platform** — scrollable hardware info for the device currently running the app
 
@@ -336,6 +336,15 @@ CloudPebble; aplite on SDK 4.44 in December 2026), not on a physical Round 2.
 ---
 
 ## Known Bugs / Known Traps *(Live)*
+
+**Known issues (brought current 2026-12-09):**
+- **Hyphens in long samples** (LUM-PIX-001, LUM-PIX-005): fixed 2026-12-09, checked on the aplite, basalt, chalk, diorite and flint emulators (emery and gabbro would not start that session). Pebble's word wrap added a hyphen when it had to break a single word (the Bitham digits, `GColorMediumAquamarine`); `hard_break()` now inserts plain line breaks first, so the text shown is exactly the sample or the identifier.
+- **Fonts are a curated set** (LUM-PIX-002, C14): Gothic 09 and the two Bitham Light subset fonts are not in the list, and no sample shows the LECO AM/PM letters (LUM-PIX-003). Docs now say "curated"; adding them is a v1.1 question.
+- **Text color on some swatches** (LUM-PIX-004, A14): Liberty and six more pick the weaker of black and white text. Pick by luminance contrast in v1.1.
+- **BabyBlueEyes** sits outside the light blues in the list order (ARLO-PIX-03, A13).
+- **Exit order** (ARLO-PIX-02, PS-CD-01, A12): detail windows are destroyed after their lists; no crash seen, only round's "Animation does not exist" log lines.
+- **Menu icon:** the 25×25 swatch-grid icon redrawn on 2026-12-03 is kept (Sterling, 2026-12-09). The released v1.0 store build keeps its own icon until the next release.
+- Not on a watch: everything since v1.0 runs in the emulator only.
 
 **Known bug (minor, not fixed):** each font specimen page is 20 px taller than its
 content. `compute_font_canvas_h()` adds `FONT_LINE_EXTRA` to every line's advance

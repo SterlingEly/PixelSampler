@@ -1,7 +1,7 @@
 # Pixel Sampler
 
-A developer reference app for Pebble. Browse all system fonts, the full
-64-color palette, and hardware platform details — all on your wrist.
+A developer reference app for Pebble. Browse the system fonts (a curated set of
+25, or 23 on older platforms), the full 64-color palette, and hardware platform details — all on your wrist.
 
 **Released:** [Pixel Sampler on the Pebble Appstore](https://apps.repebble.com/pixel-sampler_62bf6209f6d2473b895d2f03) · v1.0 (April 13, 2026) · Tools & Utilities
 
@@ -14,7 +14,8 @@ A developer reference app for Pebble. Browse all system fonts, the full
 
 ## What it does
 
-**Fonts** — Scrollable list of all system fonts by name. Select any font
+**Fonts** — Scrollable list of the system fonts by name (a curated set: Gothic 09
+and the two Bitham Light subset fonts aren't in it yet). Select any font
 for a full-screen specimen page with five sample strings covering time, digits,
 alpha, prose, and symbols. UP/DOWN scrolls the specimen; at the boundary it
 advances to the next or previous font automatically.
@@ -70,8 +71,14 @@ on a device yet. The touch screens are secondary input; Pixel Sampler uses butto
 
 - "Bitham Med Numbers", "LECO" and "Roboto Bold 49" fonts only contain digits
   and punctuation. Alphabetic sample strings show placeholder glyphs — this is
-  correct behavior and is intentionally informative.
-- B&W platforms (aplite, diorite, flint) show 4 gray levels in the Colors section.
+  correct behavior and is intentionally informative. One exception: the LECO
+  "AM/PM" variants also carry the few letters needed for AM and PM, which the
+  samples don't show yet.
+- B&W platforms (aplite, diorite, flint) show the four colors the SDK accepts
+  there. The screens are 1-bit, so the two grays are drawn as dither patterns,
+  not real gray.
+- Long samples and color names break onto a new line without an added hyphen,
+  so what you see is exactly the sample or the SDK identifier (2026-12-09).
 - Store screenshots are on the [store listing](https://apps.repebble.com/pixel-sampler_62bf6209f6d2473b895d2f03);
   the banner and icons are in [`docs/images/`](docs/images/).
 
@@ -110,7 +117,7 @@ Implementation: Sterling Ely + Claude (Anthropic), 2026
 
 Copyright © 2026 Sterling Ely.
 
-- **Code** (the C and JavaScript source and the build files) is licensed under the GNU General Public License, version 3 or (at your option) any later version. The full text is in [`LICENSE`](LICENSE).
+- **Code** (the C source and the build files) is licensed under the GNU General Public License, version 3 or (at your option) any later version. The full text is in [`LICENSE`](LICENSE).
 - **Images and written material** (icons, screenshots and the Markdown documents) are licensed under [Creative Commons Attribution-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/) (CC BY-SA 4.0).
 
 Both licenses let anyone share and adapt the work, as long as they credit the author and release their version under the same terms.

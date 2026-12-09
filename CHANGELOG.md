@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### No added hyphens, docs pass (2026-12-09; built 7/7, emulator only)
+- **Long samples and color names break cleanly:** Pebble's word wrap added a hyphen when it had to break one long word, so the Bitham 30 Black digits read `012345-` / `6789` and the color detail read `GColorMediumA-` / `quamarine`, which isn't a real identifier. A new `hard_break()` puts a plain line break before the character that would overflow, and the specimen pages measure the same broken text they draw. Checked on the aplite, basalt, chalk, diorite and flint emulators (the digits page, and three long color names on the color watches). The emery and gabbro emulators would not start in this session, so those two are built but not yet looked at; the fix is the same code on every platform.
+- **B&W menu subtitle:** "B&W + 2 dithers" instead of "4 B&W levels"; the two grays are dither patterns on those 1-bit screens.
+- **Docs:** the font list is called a curated set (three SDK fonts aren't in it); the LECO AM/PM exception; the B&W grays are dithers; the license line no longer names JavaScript (there is none); a credits line in the store draft; the redrawn menu icon is kept (Sterling, 2026-12-09).
+
 ### License (2026-12-03)
 - Added `LICENSE`: the code is GPL-3.0-or-later. Images and written material are CC BY-SA 4.0. Details in the README's "License" section.
 

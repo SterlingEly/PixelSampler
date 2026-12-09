@@ -338,6 +338,50 @@ static bool color_is_light(const SamplerColor *c) {
 // Row height shared by both font list and color list.
 #define LIST_ROW_H 34
 
+// ============================================================
+// LINE BREAKS WITHOUT ADDED HYPHENS
+// When one word is wider than its box, Pebble's word wrap breaks
+// it with a hyphen of its own: "0123456789" in Bitham 30 Black
+// came out as "012345-" / "6789", and the color name
+// "GColorMediumAquamarine" as "GColorMediumA-" / "quamarine". A
+// reference app has to show text exactly as it is, so the samples
+// and the color names go through hard_break() first. It copies the
+// text and puts a newline before the first character of a word
+// that would no longer fit on the line. Spaces are left to the
+// normal word wrap, which breaks there without adding anything.
+// Every piece then fits its line, so the wrapper never needs a
+// hyphen. (The texts here are plain ASCII: one byte, one glyph.)
+// ============================================================
+
+// Width of `text` drawn on one line in `font`, in pixels.
+static int text_width(const char *text, GFont font) {
+  return graphics_text_layout_get_content_size(text, font,
+    GRect(0, 0, 2000, 400), GTextOverflowModeWordWrap,
+    GTextAlignmentLeft).w;
+}
+
+// Copies `text` into `out` (`out_len` bytes, always terminated),
+// adding a newline wherever a word must break to fit `width`.
+static void hard_break(const char *text, GFont font, int width,
+                       char *out, size_t out_len) {
+  size_t n     = 0;  // bytes written to out
+  size_t piece = 0;  // where the current piece of a word starts in out
+  for (const char *p = text; *p && n + 2 < out_len; p++) {
+    out[n++] = *p;
+    out[n]   = '\0';
+    if (*p == ' ' || *p == '\n') { piece = n; continue; }
+    // Too wide with this character, and it isn't the piece's only
+    // one: put a newline in its place and start a new piece with it.
+    if (n - piece > 1 && text_width(out + piece, font) > width) {
+      out[n - 1] = '\n';
+      out[n++]   = *p;
+      out[n]     = '\0';
+      piece      = n - 1;
+    }
+  }
+  out[n] = '\0';
+}
+
 // Held-button repeat interval for UP/DOWN in both detail windows (ms).
 #define CLICK_REPEAT_MS 150
 
@@ -363,14 +407,17 @@ static void font_canvas_draw(Layer *layer, GContext *ctx) {
   int                pad      = FONT_PAD + ROUND_INSET;
   int                y        = FONT_PAD;
 
+  char               text[40];  // a sample with its line breaks (samples are under 16 chars)
+
   graphics_context_set_text_color(ctx, GColorBlack);
   for (int i = 0; i < NUM_SAMPLES; i++) {
+    hard_break(s_samples[i], specimen, w - 2*pad, text, sizeof(text));
     GSize sz = graphics_text_layout_get_content_size(
-      s_samples[i], specimen, GRect(0, 0, w - 2*pad, 1000),
+      text, specimen, GRect(0, 0, w - 2*pad, 1000),
       GTextOverflowModeWordWrap, GTextAlignmentLeft);
     int lh = sz.h + FONT_LINE_GAP;
     if (lh < 14) lh = 14;  // floor so a tiny or empty measure still gets a row
-    graphics_draw_text(ctx, s_samples[i], specimen,
+    graphics_draw_text(ctx, text, specimen,
       GRect(pad, y, w - 2*pad, lh + FONT_LINE_EXTRA),
       GTextOverflowModeWordWrap, GTextAlignmentLeft, NULL);
     y += lh + FONT_LINE_GAP;
@@ -391,9 +438,11 @@ static int16_t compute_font_canvas_h(int w) {
   GFont              specimen = fonts_get_system_font(f->key);
   int                pad      = FONT_PAD + ROUND_INSET;
   int                y        = FONT_PAD;
+  char               text[40];  // as in font_canvas_draw()
   for (int i = 0; i < NUM_SAMPLES; i++) {
+    hard_break(s_samples[i], specimen, w - 2*pad, text, sizeof(text));
     GSize sz = graphics_text_layout_get_content_size(
-      s_samples[i], specimen, GRect(0, 0, w - 2*pad, 1000),
+      text, specimen, GRect(0, 0, w - 2*pad, 1000),
       GTextOverflowModeWordWrap, GTextAlignmentLeft);
     int lh = sz.h + FONT_LINE_GAP;
     if (lh < 14) lh = 14;
@@ -581,12 +630,20 @@ static void color_fill_draw(Layer *layer, GContext *ctx) {
 
 static void color_detail_refresh(void) {
   const SamplerColor *c = &s_colors[s_current_color];
+  // The name goes through hard_break() so a long one, like
+  // GColorMediumAquamarine, splits over two lines with no hyphen
+  // added (see LINE BREAKS WITHOUT ADDED HYPHENS).
+  GRect box  = layer_get_bounds(text_layer_get_layer(s_color_info_layer));
+  char  name[40];
+  hard_break(c->name, fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD),
+             box.size.w, name, sizeof(name));
   // The longest text is "GColorRichBrilliantLavender\n#ffaaff\nR:3  G:2  B:3",
-  // about 51 characters, so 80 bytes cannot overflow. static so the
-  // TextLayer can keep pointing at it after this function returns.
+  // about 51 characters plus a line break or two, so 80 bytes cannot
+  // overflow. static so the TextLayer can keep pointing at it after
+  // this function returns.
   static char buf[80];
   snprintf(buf, sizeof(buf), "%s\n%s\nR:%d  G:%d  B:%d",
-           c->name, c->hex, (int)c->r, (int)c->g, (int)c->b);
+           name, c->hex, (int)c->r, (int)c->g, (int)c->b);
   text_layer_set_text(s_color_info_layer, buf);
   text_layer_set_background_color(s_color_info_layer, GColorClear);
   text_layer_set_text_color(s_color_info_layer,
@@ -835,7 +892,9 @@ static void platform_window_unload(Window *w) {
 // MAIN MENU WINDOW
 // Three entries: Fonts, Colors, Platform. MenuLayer's built-in row
 // drawing is used here because it already handles round screens.
-// The Colors subtitle says "4 B&W levels" on B&W watches.
+// The Colors subtitle says "B&W + 2 dithers" on B&W watches: those
+// screens are 1-bit, so the SDK's two grays are drawn as dither
+// patterns, not real gray (the color list shows them as checkerboards).
 // ============================================================
 static uint16_t main_menu_num_rows(MenuLayer *ml, uint16_t s, void *c) {
   return 3;
@@ -848,7 +907,7 @@ static void main_menu_draw_row(GContext *ctx, const Layer *cell,
 #if defined(PBL_COLOR)
     "64-color palette",
 #else
-    "4 B&W levels",
+    "B&W + 2 dithers",
 #endif
     "Device info",
   };

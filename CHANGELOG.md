@@ -2,10 +2,15 @@
 
 ## Unreleased
 
+### Log lines traced (2026-12-11; emulator only)
+- **Round "Animation does not exist" lines are the watch's, not the app's.** Chalk and gabbro log `animation.c> Animation ... does not exist` twice each time a window is popped with BACK, and so at exit. A minimal test app with one extra window holding only a TextLayer logs the same two lines on chalk and gabbro, and none on basalt, so the round firmware's window slide causes them. The only way around them is popping without the slide, which is worse than two harmless log lines, so the app is unchanged.
+- **Aplite "Still allocated <24B>" at exit is the firmware's too:** the same minimal app reports the same 24 bytes. No leak in Pixel Sampler.
+- The `deinit()` comment and PROJECT_CONTEXT now say this.
+
 ### Cleanups (2026-12-09; built 7/7, emulator only)
 - **Overlay text by contrast:** the color detail picks black or white text by WCAG luminance contrast instead of a rough brightness threshold. Seven colors now get the stronger of the two: black on Red, Folly and FashionMagenta; white on Liberty, VeryLightBlue, RoseVale and WindsorTan.
 - **BabyBlueEyes** moved from the olives to the light blues, after PictonBlue.
-- **Exit order:** each detail window is destroyed before the list it opens from, and the main menu last. A detail page no longer reads its list's menu after that menu is gone. Round's "Animation does not exist" log lines are unchanged: they also appear when a list is popped with BACK, so they come from the round menu's scroll animation (checked on chalk; no leak, no crash).
+- **Exit order:** each detail window is destroyed before the list it opens from, and the main menu last. A detail page no longer reads its list's menu after that menu is gone. Round's "Animation does not exist" log lines are unchanged: they come from the firmware's round window transition, not this app (see below).
 
 ### No added hyphens, docs pass (2026-12-09; built 7/7, emulator only)
 - **Long samples and color names break cleanly:** Pebble's word wrap added a hyphen when it had to break one long word, so the Bitham 30 Black digits read `012345-` / `6789` and the color detail read `GColorMediumA-` / `quamarine`, which isn't a real identifier. A new `hard_break()` puts a plain line break before the character that would overflow, and the specimen pages measure the same broken text they draw. Checked on the aplite, basalt, chalk, diorite and flint emulators (the digits page, and three long color names on the color watches). The emery and gabbro emulators would not start in this session, so those two are built but not yet looked at; the fix is the same code on every platform.

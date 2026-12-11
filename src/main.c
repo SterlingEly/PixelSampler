@@ -980,10 +980,17 @@ static void init(void) {
 // Destroying a loaded window runs its unload handler, so a list's menu
 // is never torn down while a window above it may still be on screen.
 // (Before 2026-12-09 the lists went first, so font_detail_unload could
-// read a font menu that was already destroyed. Round's "Animation does
-// not exist" log lines at exit still appear with this order; they also
-// show when a list is popped with BACK, so they come from the round
-// menu's own scroll animation, not from this teardown.)
+// read a font menu that was already destroyed.)
+//
+// Two log lines are not this app's and need no fix here:
+//  - Round (chalk, gabbro) logs "animation.c> Animation ... does not
+//    exist" twice whenever any window is popped with BACK, and so at
+//    exit. The firmware's round window transition does this: a minimal
+//    app whose second window holds only a TextLayer logs the same two
+//    lines, and rectangular watches log none. Only popping without the
+//    slide animation would avoid it.
+//  - Aplite reports "Still allocated <24B>" at exit. The same minimal
+//    app reports the same 24 bytes, so it belongs to the firmware too.)
 static void deinit(void) {
   window_destroy(s_color_detail_window);
   window_destroy(s_font_detail_window);

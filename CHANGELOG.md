@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### AGENTS.md for coding agents (2026-12-12; docs only)
+- New `AGENTS.md`: a short entry point for AI coding agents, following the open AGENTS.md convention. It points to `PROJECT_CONTEXT.md`, the build and test commands and the store listings, and states the working rules. No code change.
+
 ### Log lines traced (2026-12-11; emulator only)
 - **Round "Animation does not exist" lines are the watch's, not the app's.** Chalk and gabbro log `animation.c> Animation ... does not exist` twice each time a window is popped with BACK, and so at exit. A minimal test app with one extra window holding only a TextLayer logs the same two lines on chalk and gabbro, and none on basalt, so the round firmware's window slide causes them. The only way around them is popping without the slide, which is worse than two harmless log lines, so the app is unchanged.
 - **Aplite "Still allocated <24B>" at exit is the firmware's too:** the same minimal app reports the same 24 bytes. No leak in Pixel Sampler.
